@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16
+    container_name: brokerx_db
+    environment:
+      POSTGRES_DB: brokerx
+      POSTGRES_USER: brokerx
+      POSTGRES_PASSWORD: brokerx
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: brokerx-app:latest
+    container_name: brokerx_app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Spring Profile
+      SPRING_PROFILES_ACTIVE: prod
+      # DB connection for the app (app connects to the "db" service by name)
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: brokerx
+      DB_USER: brokerx
+      DB_PASS: brokerx
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db_data:
