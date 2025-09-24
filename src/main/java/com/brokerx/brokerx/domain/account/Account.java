@@ -1,31 +1,36 @@
 package com.brokerx.brokerx.domain.account;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.LocalDate;
 
 public class Account {
-//	private final AccountId id;
-//	private final String email;
-//	private final String hashedPassword;
-//	private final String fullName;
-//	private AccountStatus status;
-//	private final LocalDateTime createdAt;
-//
-//	public Account(String email, String hashedPassword, String fullName) {
-//		this.id = new AccountId(UUID.randomUUID());
-//		this.email = email;
-//		this.hashedPassword = hashedPassword;
-//		this.fullName = fullName;
-//		this.status = AccountStatus.PENDING;
-//		this.createdAt = LocalDateTime.now();
-//	}
-//
-//	public void activate() {
-//		this.status = AccountStatus.ACTIVE;
-//	}
-//
-//	public void reject() {
-//		this.status = AccountStatus.REJECTED;
-//	}
+	private final String id;
+	private final String email;
+	private final String passwordHash;
+	private final String firstName;
+	private final String lastName;
+	private AccountStatus status;
 
+	public Account(String id, String email, String passwordHash, String firstName, String lastName) {
+		this.id = id;
+		this.email = email;
+		this.passwordHash = passwordHash;
+		this.firstName = firstName;
+		this.lastName = lastName;
+		this.status = AccountStatus.PENDING;
+	}
+
+	public void activate() {
+		this.status = AccountStatus.ACTIVE;
+	}
+
+	public void reject() {
+		this.status = AccountStatus.REJECTED;
+	}
+
+	public String getId() { return id; }
+	public String getEmail() { return email; }
+	public String getPasswordHash() { return passwordHash; }
+	public String getFirstName() { return firstName; }
+	public String getLastName() { return lastName; }
+	public AccountStatus getStatus() { return status; }
 }
