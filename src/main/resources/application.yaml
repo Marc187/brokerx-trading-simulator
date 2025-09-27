@@ -1,3 +1,5 @@
+app:
+  base-url: http://localhost:8080
 spring:
   application:
     name: brokerx
@@ -15,6 +17,17 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: demo-522@example.test
+    password: adwjrloevhouurjh
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: 8080
@@ -24,3 +37,10 @@ management:
     web:
       exposure:
         include: "health,info"
+
+
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG

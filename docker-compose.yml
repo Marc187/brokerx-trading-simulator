@@ -27,7 +27,8 @@ services:
         condition: service_healthy
     environment:
       # Spring Profile
-      SPRING_PROFILES_ACTIVE: prod
+#      SPRING_PROFILES_ACTIVE: prod
+
       # DB connection for the app (app connects to the "db" service by name)
       DB_HOST: db
       DB_PORT: 5432
