@@ -8,9 +8,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class LoginForm {
-    @Email @NotBlank
-    private String email;
+  @Email @NotBlank private String email;
 
-    @NotBlank
-    private String password;
+  @NotBlank private String password;
 }

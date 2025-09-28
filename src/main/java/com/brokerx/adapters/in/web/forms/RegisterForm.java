@@ -9,15 +9,13 @@ import lombok.Setter;
 @Getter
 @Setter
 public class RegisterForm {
-    @Email @NotBlank
-    private String email;
+  @Email @NotBlank private String email;
 
-    @NotBlank @Size(min = 8, message = "Password must be at least 8 characters")
-    private String password;
+  @NotBlank
+  @Size(min = 8, message = "Password must be at least 8 characters")
+  private String password;
 
-    @NotBlank
-    private String firstName;
+  @NotBlank private String firstName;
 
-    @NotBlank
-    private String lastName;
+  @NotBlank private String lastName;
 }
