@@ -1,0 +1,82 @@
+name: CD
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency: ci-${{ github.ref }}
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Docker info
+        run: |
+          docker version
+          docker compose version
+
+      # We keep secrets out of git and feed them to the containers as env vars.
+      # docker compose automatically reads the .env file in the working dir.
+      - name: Create .env for Compose (from repo Secrets/Variables)
+        shell: bash
+        run: |
+          set -eu
+          cat > .env <<'EOF'
+          # ----- App env (overrides Spring Boot keys in application.yml) -----
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          SPRING_MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
+          # If you expose your app via a real hostname, set this as a Repository/Environment Variable
+          APP_BASE_URL=${{ vars.APP_BASE_URL || 'http://localhost:8080' }}
+
+          # ----- DB env (optional overrides; your compose has safe defaults) -----
+          DB_HOST=db
+          DB_PORT=5432
+          DB_NAME=brokerx
+          DB_USER=brokerx
+          DB_PASS=${{ secrets.DB_PASS || 'brokerx' }}
+          EOF
+          echo "Generated .env for docker compose"
+
+      # Build & (re)start the stack on the VM
+      - name: Deploy with Docker Compose
+        shell: bash
+        run: |
+          set -eu
+          # Stop old stack (no error if first time)
+          docker compose -f docker-compose.yml down --remove-orphans || true
+          # Build and start in background
+          docker compose -f docker-compose.yml up -d --build
+          docker compose ps
+
+      #      # Wait for the Spring Boot healthcheck inside the container to be healthy
+      #      - name: Wait for app health
+      #        shell: bash
+      #        run: |
+      #          set -eu
+      #          ATTEMPTS=30
+      #          SLEEP=5
+      #          for i in $(seq 1 $ATTEMPTS); do
+      #            STATUS=$(docker inspect --format='{{json .State.Health.Status}}' brokerx_app 2>/dev/null || echo '"starting"')
+      #            echo "Health: $STATUS (try $i/$ATTEMPTS)"
+      #            if [[ "$STATUS" == "\"healthy\"" ]]; then
+      #              echo "App is healthy ✅"
+      #              exit 0
+      #            fi
+      #            sleep $SLEEP
+      #          done
+      #          echo "App failed to become healthy ❌"
+      #          echo "---- brokerx_app logs ----"
+      #          docker logs --tail=200 brokerx_app || true
+      #          exit 1
+
+      # Keep the VM clean
+      - name: Prune old images (safe)
+        run: docker image prune -f
