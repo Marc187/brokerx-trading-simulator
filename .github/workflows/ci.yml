@@ -53,52 +53,17 @@ jobs:
     name: Integration tests
     needs: build_unit
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: brokerx
-          POSTGRES_USER: brokerx
-          POSTGRES_PASSWORD: brokerx
-        ports: [ "5432:5432" ]
-        options: >-
-          --health-cmd="pg_isready -U brokerx -d brokerx"
-          --health-interval=5s --health-timeout=3s --health-retries=20
-
-    env:
-      DB_HOST: localhost
-      DB_PORT: 5432
-      DB_NAME: brokerx
-      DB_USER: brokerx
-      DB_PASS: brokerx
-      JWT_SECRET: REDACTED
-      SPRING_MAIL_HOST: localhost
-      SPRING_MAIL_PORT: 2525
-
     steps:
       - uses: actions/checkout@v4
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
-      - name: Make Maven Wrapper executable
-        run: chmod +x mvnw
-
-      - name: Flyway migrate
-        run: ./mvnw -q -B -DskipTests flyway:migrate || true
-
       - name: Maven verify (integration tests)
         run: ./mvnw -q -B -DskipUTs verify
-
-      - name: Upload integration test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: integration-test-reports
-          path: |
-            **/target/failsafe-reports/*
-            **/target/surefire-reports/*
-          if-no-files-found: ignore
