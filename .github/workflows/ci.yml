@@ -19,6 +19,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
+
       - name: Setup Java (Temurin 21) + cache Maven
         uses: actions/setup-java@v4
         with:
@@ -80,6 +83,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x mvnw
 
       - name: Flyway migrate
         run: ./mvnw -q -B -DskipTests flyway:migrate || true
