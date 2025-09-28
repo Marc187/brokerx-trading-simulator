@@ -1,4 +1,98 @@
-name: ci.yml
+name: CI
+
 on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency: ci-${{ github.ref }}
 
 jobs:
+  build_unit:
+    name: Build & Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java (Temurin 21) + cache Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Maven build (skip ITs)
+        run: ./mvnw -q -B -DskipITs package
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: |
+            **/target/surefire-reports/*
+            **/target/site/jacoco/*
+          if-no-files-found: ignore
+
+      - name: Upload app jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: target/*-SNAPSHOT.jar
+          if-no-files-found: ignore
+
+  integration_tests:
+    name: Integration tests
+    needs: build_unit
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: brokerx
+          POSTGRES_USER: brokerx
+          POSTGRES_PASSWORD: brokerx
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd="pg_isready -U brokerx -d brokerx"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: brokerx
+      DB_USER: brokerx
+      DB_PASS: brokerx
+      JWT_SECRET: REDACTED
+      SPRING_MAIL_HOST: localhost
+      SPRING_MAIL_PORT: 2525
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Flyway migrate
+        run: ./mvnw -q -B -DskipTests flyway:migrate || true
+
+      - name: Maven verify (integration tests)
+        run: ./mvnw -q -B -DskipUTs verify
+
+      - name: Upload integration test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            **/target/failsafe-reports/*
+            **/target/surefire-reports/*
+          if-no-files-found: ignore

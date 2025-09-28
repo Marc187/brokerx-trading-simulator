@@ -1,5 +1,33 @@
 name: Lint
-  on: [push, pull_request]
 
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+concurrency: lint-${{ github.ref }}
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java (Temurin 21) + cache Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Java style: Spotless si présent, sinon fallback Checkstyle
+      - name: Maven lint (Spotless / Checkstyle)
+        run: |
+          mvn -q -B -DskipTests spotless:check || \
+          mvn -q -B -DskipTests checkstyle:check
