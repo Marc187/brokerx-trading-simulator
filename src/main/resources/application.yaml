@@ -38,6 +38,12 @@ management:
       exposure:
         include: "health,info"
 
+security:
+  jwt:
+    issuer: brokerx
+    secret: ${JWT_SECRET}
+    ttl-minutes: 60
+    cookie-name: BROKERX_JWT
 
 logging:
   level:
