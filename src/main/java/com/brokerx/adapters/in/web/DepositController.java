@@ -3,7 +3,7 @@ package com.brokerx.adapters.in.web;
 import com.brokerx.adapters.in.web.forms.DepositForm;
 import com.brokerx.adapters.out.security.AuthPrincipal;
 import com.brokerx.ports.in.DepositFunds;
-import com.brokerx.ports.in.DepositFundsCommand;
+import com.brokerx.ports.in.dto.DepositFundsCommand;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -11,10 +11,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.math.BigDecimal;
-import java.security.Principal;
 import java.util.UUID;
 
 @Controller

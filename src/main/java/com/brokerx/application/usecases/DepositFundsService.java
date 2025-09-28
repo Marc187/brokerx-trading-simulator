@@ -3,7 +3,7 @@ package com.brokerx.application.usecases;
 import ch.qos.logback.classic.Logger;
 import com.brokerx.domain.account.Account;
 import com.brokerx.ports.in.DepositFunds;
-import com.brokerx.ports.in.DepositFundsCommand;
+import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.out.AccountRepository;
 import com.brokerx.ports.out.PaymentGateway;
 import org.slf4j.LoggerFactory;

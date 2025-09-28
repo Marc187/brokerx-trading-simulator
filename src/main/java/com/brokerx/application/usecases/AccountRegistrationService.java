@@ -2,7 +2,7 @@ package com.brokerx.application.usecases;
 
 import com.brokerx.domain.account.Account;
 import com.brokerx.ports.in.AccountRegistration;
-import com.brokerx.ports.in.AccountRegistrationCommand;
+import com.brokerx.ports.in.dto.AccountRegistrationCommand;
 import com.brokerx.ports.out.AccountRepository;
 import com.brokerx.ports.out.NotificationPort;
 import java.time.Duration;

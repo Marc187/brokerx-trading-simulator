@@ -18,4 +18,5 @@ public interface AccountRepository {
     Optional<Account> findById(UUID id);
 
     Optional<Account> findByVerificationToken(String token);
+
 }

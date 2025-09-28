@@ -28,7 +28,7 @@ public class AccountRepositoryAdapter implements AccountRepository {
 
     @Override
     public Optional<Account> findByEmail(String email) {
-        return jpa.findByEmail(email).map(AccountEntity::toDomain);
+        return jpa.findByEmailIgnoreCase(email).map(AccountEntity::toDomain);
     }
 
     @Override

@@ -2,161 +2,127 @@ package com.brokerx.adapters.in.web;
 
 import com.brokerx.adapters.in.web.forms.LoginForm;
 import com.brokerx.adapters.in.web.forms.RegisterForm;
-import com.brokerx.adapters.out.persistence.AccountEntity;
-import com.brokerx.adapters.out.security.AccountUserDetails;
-import com.brokerx.adapters.out.security.JwtTokenProvider;
+import com.brokerx.ports.in.AccountLogin;
 import com.brokerx.ports.in.AccountRegistration;
-import com.brokerx.ports.in.AccountRegistrationCommand;
-import com.brokerx.ports.out.TokenProvider;
-import jakarta.servlet.http.HttpServletResponse;
+import com.brokerx.ports.in.dto.AccountLoginCommand;
+import com.brokerx.ports.in.dto.AccountLoginResult;
+import com.brokerx.ports.in.dto.AccountRegistrationCommand;
 import jakarta.validation.Valid;
-import java.time.Duration;
-import java.util.Map;
-import java.util.UUID;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AuthController {
 
-  private final AccountRegistration accountRegistration;
-  private final AuthenticationManager authManager;
-  private final TokenProvider tokenProvider;
-  private final String cookieName;
-  private final long ttlMinutes;
+    private final AccountRegistration accountRegistration;
+    private final AccountLogin accountLogin;
+    private final String cookieName;
 
-  @Value("${app.base-url}")
-  private String baseUrl;
+    @Value("${app.base-url}")
+    private String baseUrl;
 
-  public AuthController(
-      AccountRegistration accountRegistration,
-      AuthenticationManager authManager,
-      JwtTokenProvider jwt,
-      @Value("${security.jwt.cookie-name}") String cookieName,
-      @Value("${security.jwt.ttl-minutes}") long ttlMinutes) {
-    this.authManager = authManager;
-    this.accountRegistration = accountRegistration;
-    this.tokenProvider = jwt;
-    this.cookieName = cookieName;
-    this.ttlMinutes = ttlMinutes;
-  }
-
-  @GetMapping("/login")
-  public String loginPage(
-      @ModelAttribute("loginForm") LoginForm loginForm,
-      @ModelAttribute(name = "error", binding = false) String error) {
-    return "login";
-  }
-
-  @GetMapping("/register")
-  public String showForm(Model model) {
-    model.addAttribute("registerForm", new RegisterForm());
-    return "register";
-  }
-
-  @GetMapping("/registration-pending")
-  public String showSuccessPage() {
-    return "registration_pending";
-  }
-
-  @PostMapping("/register")
-  public String registerAccount(
-      @Valid @ModelAttribute("registerForm") RegisterForm form,
-      BindingResult bindingResult,
-      Model model) {
-    if (bindingResult.hasErrors()) {
-      return "register";
+    public AuthController(
+            AccountRegistration accountRegistration,
+            AuthenticationManager authManager,
+            AccountLogin accountLogin,
+            @Value("${security.jwt.cookie-name}") String cookieName,
+            @Value("${security.jwt.ttl-minutes}") long ttlMinutes) {
+        this.accountRegistration = accountRegistration;
+        this.accountLogin = accountLogin;
+        this.cookieName = cookieName;
     }
 
-    try {
-      AccountRegistrationCommand command =
-          new AccountRegistrationCommand(
-              form.getEmail(), form.getPassword(), form.getFirstName(), form.getLastName());
-      accountRegistration.register(command);
-
-      return "redirect:/registration-pending";
-    } catch (Exception e) {
-      model.addAttribute("error", "Registration failed: " + e.getMessage());
-      return "register";
+    @GetMapping("/login")
+    public String loginPage(
+            @ModelAttribute("loginForm") LoginForm loginForm,
+            @ModelAttribute(name = "error", binding = false) String error) {
+        return "login";
     }
-  }
 
-  @GetMapping("/verify-email")
-  public ResponseEntity<String> verifyEmail(@RequestParam String token) {
-    if (accountRegistration.confirmVerification(token)) {
-      String successMessage =
-          "Email verified successfully! <br/>"
-              + "You can now login: <a href=\""
-              + baseUrl
-              + "/login\">Go to Login</a>";
-      return ResponseEntity.ok(successMessage);
-    } else {
-      return ResponseEntity.badRequest().body("Invalid or expired token");
+    @GetMapping("/register")
+    public String showForm(Model model) {
+        model.addAttribute("registerForm", new RegisterForm());
+        return "register";
     }
-  }
 
-  @PostMapping("/auth/login")
-  public String login(
-      @ModelAttribute LoginForm form,
-      HttpServletResponse response,
-      RedirectAttributes redirectAttributes) {
-    try {
-      Authentication auth =
-          authManager.authenticate(
-              new UsernamePasswordAuthenticationToken(form.getEmail(), form.getPassword()));
-
-        UserDetails user = (UserDetails) auth.getPrincipal();
-        UUID accountId = ((AccountUserDetails) user).getAccountId();
-
-        String token =
-                tokenProvider.issue(
-                        user.getUsername(),
-                        Map.of(
-                                "roles", user.getAuthorities(), // keep as-is to match your TokenProvider
-                                "aid", accountId.toString()
-                        ));
-
-      ResponseCookie cookie =
-          ResponseCookie.from(cookieName, token)
-              .httpOnly(true)
-              .secure(false)
-              .sameSite("Strict")
-              .path("/")
-              .maxAge(Duration.ofMinutes(ttlMinutes))
-              .build();
-
-      response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-
-      return "redirect:/home";
-    } catch (Exception e) {
-      redirectAttributes.addFlashAttribute("error", "Invalid email or password");
-      redirectAttributes.addFlashAttribute("loginForm", form);
-      return "redirect:/login";
+    @GetMapping("/registration-pending")
+    public String showSuccessPage() {
+        return "registration_pending";
     }
-  }
 
-  @PostMapping("/logout")
-  public ResponseEntity<Void> logout() {
-    ResponseCookie cookie =
-        ResponseCookie.from(cookieName, "")
-            .httpOnly(true)
-            .secure(true)
-            .sameSite("Strict")
-            .path("/")
-            .maxAge(0)
-            .build();
-    return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
-  }
+    @PostMapping("/register")
+    public String registerAccount(
+            @Valid @ModelAttribute("registerForm") RegisterForm form,
+            BindingResult bindingResult,
+            Model model) {
+        if (bindingResult.hasErrors()) {
+            return "register";
+        }
+
+        try {
+            AccountRegistrationCommand command =
+                    new AccountRegistrationCommand(
+                            form.getEmail(), form.getPassword(), form.getFirstName(), form.getLastName());
+            accountRegistration.register(command);
+
+            return "redirect:/registration-pending";
+        } catch (Exception e) {
+            model.addAttribute("error", "Registration failed: " + e.getMessage());
+            return "register";
+        }
+    }
+
+    @GetMapping("/verify-email")
+    public ResponseEntity<String> verifyEmail(@RequestParam String token) {
+        if (accountRegistration.confirmVerification(token)) {
+            String successMessage =
+                    "Email verified successfully! <br/>"
+                            + "You can now login: <a href=\""
+                            + baseUrl
+                            + "/login\">Go to Login</a>";
+            return ResponseEntity.ok(successMessage);
+        } else {
+            return ResponseEntity.badRequest().body("Invalid or expired token");
+        }
+    }
+
+    @PostMapping("/auth/login")
+    public ResponseEntity<AccountLoginResult> login(@RequestBody AccountLoginCommand req) {
+        try {
+            AccountLoginResult result = accountLogin.login(new AccountLoginCommand(req.email(), req.password()));
+
+            var cookie = ResponseCookie.from(cookieName, result.token())
+                    .httpOnly(false)
+                    .secure(false)
+                    .sameSite("Lax")
+                    .path("/")
+                    .build();
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                    .body(new AccountLoginResult(result.token()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(401).build();
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        ResponseCookie cookie =
+                ResponseCookie.from(cookieName, "")
+                        .httpOnly(true)
+                        .secure(true)
+                        .sameSite("Strict")
+                        .path("/")
+                        .maxAge(0)
+                        .build();
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
+    }
 }

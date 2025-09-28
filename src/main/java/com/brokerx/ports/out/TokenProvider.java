@@ -7,7 +7,7 @@ import java.util.Map;
 public interface TokenProvider {
   String issue(String subject, Map<String, Object> claims);
 
-  boolean isValid(String token);
+  String getSubject(String token);
 
-  public Jws<Claims> parse(String token);
+  Map<String, Object> getClaims(String token);
 }

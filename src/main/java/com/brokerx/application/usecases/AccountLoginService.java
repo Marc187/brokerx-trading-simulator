@@ -1,0 +1,43 @@
+package com.brokerx.application.usecases;
+
+
+import com.brokerx.domain.account.Account;
+import com.brokerx.ports.in.AccountLogin;
+import com.brokerx.ports.in.dto.AccountLoginCommand;
+import com.brokerx.ports.in.dto.AccountLoginResult;
+import com.brokerx.ports.out.AccountRepository;
+import com.brokerx.ports.out.TokenProvider;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+
+@Service
+public class AccountLoginService implements AccountLogin {
+    private final AccountRepository accountRepository;
+    private final TokenProvider tokenProvider;
+    private final PasswordEncoder passwordEncoder;
+
+    public AccountLoginService(AccountRepository accountRepository, PasswordEncoder passwordEncoder, TokenProvider tokenProvider) {
+        this.accountRepository = accountRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+    }
+
+    @Override
+    public AccountLoginResult login(AccountLoginCommand cmd) {
+        Account account = accountRepository.findByEmail(cmd.email())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+
+        if (!passwordEncoder.matches(cmd.password(), account.getPasswordHash())) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+
+        String token = tokenProvider.issue(
+                account.getId().toString(),
+                Map.of("email", account.getEmail())
+        );
+
+        return new AccountLoginResult(token);
+    }
+}
