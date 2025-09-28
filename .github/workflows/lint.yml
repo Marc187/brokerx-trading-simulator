@@ -26,7 +26,6 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # Java style: Spotless si présent, sinon fallback Checkstyle
       - name: Maven lint (Spotless / Checkstyle)
         run: |
           mvn -q -B -DskipTests spotless:check || \

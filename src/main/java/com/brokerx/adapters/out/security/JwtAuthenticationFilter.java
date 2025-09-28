@@ -5,7 +5,10 @@ import io.jsonwebtoken.Jws;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.*;
+
 import java.io.IOException;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -19,59 +22,63 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-  private final JwtTokenProvider jwt;
-  private final UserDetailsService uds;
-  private final String cookieName;
+    private final JwtTokenProvider jwt;
+    private final UserDetailsService uds;
+    private final String cookieName;
 
-  public JwtAuthenticationFilter(
-      JwtTokenProvider jwt,
-      UserDetailsService uds,
-      @Value("${security.jwt.cookie-name}") String cookieName) {
-    this.jwt = jwt;
-    this.uds = uds;
-    this.cookieName = cookieName;
-  }
+    public JwtAuthenticationFilter(
+            JwtTokenProvider jwt,
+            UserDetailsService uds,
+            @Value("${security.jwt.cookie-name}") String cookieName) {
+        this.jwt = jwt;
+        this.uds = uds;
+        this.cookieName = cookieName;
+    }
 
-  @Override
-  protected void doFilterInternal(
-      @NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull FilterChain chain)
-      throws ServletException, IOException {
-    try {
-
-      String token = resolveToken(req);
-      if (token != null) {
+    @Override
+    protected void doFilterInternal(
+            @NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull FilterChain chain)
+            throws ServletException, IOException {
         try {
-          Jws<Claims> jws = jwt.parse(token); // throws an error if validate doesnt work
-          String email = jws.getBody().getSubject();
-          UserDetails user = uds.loadUserByUsername(email);
 
-          UsernamePasswordAuthenticationToken auth =
-              new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
-          auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
-          SecurityContextHolder.getContext().setAuthentication(auth);
-        } catch (Exception e) {
-          logger.debug("JWT validation failed: " + e.getMessage());
+            String token = resolveToken(req);
+            if (token != null) {
+                try {
+                    Jws<Claims> jws = jwt.parse(token); // throws an error if validate doesnt work
+                    String email = jws.getBody().getSubject();
+                    UserDetails user = uds.loadUserByUsername(email);
+                    String aid = jws.getBody().get("aid", String.class);
+                    UUID accountId = UUID.fromString(aid);
+
+                    AuthPrincipal principal = new AuthPrincipal(accountId, email);
+
+                    UsernamePasswordAuthenticationToken auth =
+                            new UsernamePasswordAuthenticationToken(principal, null, user.getAuthorities());
+                    auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                } catch (Exception e) {
+                    logger.debug("JWT validation failed: " + e.getMessage());
+                }
+            } else {
+                SecurityContextHolder.clearContext();
+            }
+        } catch (Exception ex) {
+            SecurityContextHolder.clearContext();
         }
-      } else {
-        SecurityContextHolder.clearContext();
-      }
-    } catch (Exception ex) {
-      SecurityContextHolder.clearContext();
+
+        chain.doFilter(req, res);
     }
 
-    chain.doFilter(req, res);
-  }
+    private String resolveToken(HttpServletRequest req) {
+        // Authorization: Bearer <token>
+        String h = req.getHeader("Authorization");
+        if (StringUtils.hasText(h) && h.startsWith("Bearer ")) return h.substring(7);
 
-  private String resolveToken(HttpServletRequest req) {
-    // Authorization: Bearer <token>
-    String h = req.getHeader("Authorization");
-    if (StringUtils.hasText(h) && h.startsWith("Bearer ")) return h.substring(7);
-
-    // HttpOnly cookie
-    Cookie[] cookies = req.getCookies();
-    if (cookies != null) {
-      for (Cookie c : cookies) if (cookieName.equals(c.getName())) return c.getValue();
+        // HttpOnly cookie
+        Cookie[] cookies = req.getCookies();
+        if (cookies != null) {
+            for (Cookie c : cookies) if (cookieName.equals(c.getName())) return c.getValue();
+        }
+        return null;
     }
-    return null;
-  }
 }

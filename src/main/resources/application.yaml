@@ -1,12 +1,12 @@
 app:
-  base-url: http://localhost:8080
+  base-url: ${APP_BASE_URL:http://localhost:8080}
 spring:
   application:
     name: brokerx
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:brokerx}
     username: ${DB_USER:brokerx}
-    password: ${DB_PASS:brokerx}
+    password: ${DB_PASS}
   jpa:
     hibernate:
       ddl-auto: none
@@ -20,8 +20,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: demo-522@example.test
-    password: adwjrloevhouurjh
+    username: ${SPRING_MAIL_USERNAME}
+    password: ${SPRING_MAIL_PASSWORD}
     properties:
       mail:
         smtp:

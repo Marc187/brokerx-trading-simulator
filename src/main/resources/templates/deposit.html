@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title>Dépôt</title></head>
+<body>
+<h1>Deposit Funds</h1>
+<form th:action="@{/deposit}" method="post" th:object="${depositForm}">
+    <label>Amount</label>
+    <input type="number" step="0.01" min="10" th:field="*{amount}" required />
+    <button type="submit">Deposit</button>
+</form>
+</body>
+</html>

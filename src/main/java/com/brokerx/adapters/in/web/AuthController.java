@@ -2,6 +2,8 @@ package com.brokerx.adapters.in.web;
 
 import com.brokerx.adapters.in.web.forms.LoginForm;
 import com.brokerx.adapters.in.web.forms.RegisterForm;
+import com.brokerx.adapters.out.persistence.AccountEntity;
+import com.brokerx.adapters.out.security.AccountUserDetails;
 import com.brokerx.adapters.out.security.JwtTokenProvider;
 import com.brokerx.ports.in.AccountRegistration;
 import com.brokerx.ports.in.AccountRegistrationCommand;
@@ -10,6 +12,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -112,10 +116,17 @@ public class AuthController {
       Authentication auth =
           authManager.authenticate(
               new UsernamePasswordAuthenticationToken(form.getEmail(), form.getPassword()));
-      var user = (UserDetails) auth.getPrincipal();
 
-      String token =
-          tokenProvider.issue(user.getUsername(), Map.of("roles", user.getAuthorities()));
+        UserDetails user = (UserDetails) auth.getPrincipal();
+        UUID accountId = ((AccountUserDetails) user).getAccountId();
+
+        String token =
+                tokenProvider.issue(
+                        user.getUsername(),
+                        Map.of(
+                                "roles", user.getAuthorities(), // keep as-is to match your TokenProvider
+                                "aid", accountId.toString()
+                        ));
 
       ResponseCookie cookie =
           ResponseCookie.from(cookieName, token)
