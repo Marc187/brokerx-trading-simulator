@@ -1,5 +1,7 @@
-package com.brokerx.domain.account;
+package com.brokerx.unit.domain.account;
 
+import com.brokerx.domain.account.Account;
+import com.brokerx.domain.account.AccountStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
 
