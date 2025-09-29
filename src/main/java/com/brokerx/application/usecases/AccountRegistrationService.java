@@ -29,7 +29,7 @@ public class AccountRegistrationService implements AccountRegistration {
   }
 
   @Override
-  public Account register(AccountRegistrationCommand command) {
+  public void register(AccountRegistrationCommand command) {
     accountRepository
         .findByEmail(command.email())
         .ifPresent(
@@ -50,7 +50,6 @@ public class AccountRegistrationService implements AccountRegistration {
 
     accountRepository.save(account);
 
-    return account;
   }
 
   @Override

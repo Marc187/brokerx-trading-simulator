@@ -35,7 +35,7 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(
-                        "/", "/register", "/registration-pending", "/verify-email", "/login")
+                        "/", "/register", "/registration-pending", "/verify-email", "/login", "/health", "/info")
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/auth/login", "/logout")
                     .permitAll()

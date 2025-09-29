@@ -27,7 +27,6 @@ public class DepositFundsService implements DepositFunds {
         this.paymentGateway = paymentGateway;
     }
 
-
     @Override
     @Transactional
     public BigDecimal deposit(DepositFundsCommand cmd) {

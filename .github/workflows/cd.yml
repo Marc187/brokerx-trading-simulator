@@ -21,8 +21,6 @@ jobs:
           docker version
           docker compose version
 
-      # We keep secrets out of git and feed them to the containers as env vars.
-      # docker compose automatically reads the .env file in the working dir.
       - name: Create .env for Compose (from repo Secrets/Variables)
         shell: bash
         run: |
@@ -50,7 +48,7 @@ jobs:
         run: |
           set -eu
           # Stop old stack (no error if first time)
-          docker compose -f docker-compose.yml down --remove-orphans || true
+          docker compose -f docker-compose.yml down -v --remove-orphans || true
           # Build and start in background
           docker compose -f docker-compose.yml up -d --build
           docker compose ps
