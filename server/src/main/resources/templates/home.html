@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>BrokerX</title>
+</head>
+<body>
+<h1>Welcome to BrokerX</h1>
+<p>Your online trading platform.</p>
+
+<div>
+    <p>Hello,
+        <span th:text="${account.firstName}">First</span>
+        <span th:text="${account.lastName}">Last</span>!
+    </p>
+    <p>Your balance: <span th:text="${account.balance}">0.00</span> $</p>
+</div>
+
+<div>
+    <a th:href="@{/deposit}">Deposit Funds</a>
+</div>
+</body>
+</html>
