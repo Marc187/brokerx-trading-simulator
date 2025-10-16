@@ -43,8 +43,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             token = header.substring(7);
         }
 
-
-
         log.info("[JWT] filter hit: {} {}", req.getMethod(), req.getRequestURI());
         log.info("[JWT] Authorization header present: {}", header != null);
 

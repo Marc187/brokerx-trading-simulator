@@ -1,6 +1,6 @@
 # BrokerX – Phase 1 Runbook (Lancement & Opérations)
 
-> **Stack** : Java 17 • Spring Boot • Thymeleaf • PostgreSQL • Architecture hexagonale
+> **Stack** : Java 17 • Spring Boot • Thymeleaf • PostgreSQL • Architecture hexagonale <br>
 > **Exemple racine du dépôt** : `Dockerfile`, `docker-compose.yml`, `pom.xml`, `.env`, `src/main/resources/application.yaml`
 
 ---
@@ -25,7 +25,7 @@ git pull --rebase upstream main
 * **Java 21 JDK** (pour les exécutions locales sans Docker)
 * **Maven 3.9+** (pour la compilation en local)
 
-> **Ports** (par défaut) : App `:8080`, Postgres `:5432`
+> **Ports** (par défaut) : App `:8080`, Postgres `:5432` <br>
 > Assurez-vous qu’ils sont libres ou ajustez-les dans `.env` / `docker-compose.yml`.
 
 ---
@@ -35,19 +35,22 @@ git pull --rebase upstream main
 Créer un fichier **`.env`** à la racine du dépôt (ne jamais committer les secrets) :
 
 ```bash
-# ---- Application ----
-SPRING_PROFILES_ACTIVE=local
-APP_PORT=8080
+# --- App ---
+APP_BASE_URL=http://localhost:8080
 
-# ---- JWT ----
+# --- Database ---
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=brokerx
+DB_USER=brokerx
+DB_PASS=REDACTED
+
+# --- Mail ---
+SPRING_MAIL_USERNAME=demo-1324@example.test
+SPRING_MAIL_PASSWORD=REDACTED
+
+# --- JWT (au moins 32 characteres) ---
 JWT_SECRET=REDACTED
-JWT_EXPIRATION_MINUTES=60
-
-# ---- Base de données ----
-POSTGRES_DB=brokerx
-POSTGRES_USER=brokerx
-POSTGRES_PASSWORD=brokerx
-POSTGRES_PORT=5432
 ```
 
 Les migrations Flyway se trouvent sous `src/main/resources/db/migration/` (par ex. `V1__init.sql`) et s’exécutent automatiquement au démarrage.

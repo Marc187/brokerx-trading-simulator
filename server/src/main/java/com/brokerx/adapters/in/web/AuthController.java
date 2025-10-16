@@ -10,6 +10,7 @@ import com.brokerx.ports.in.dto.AccountRegistrationCommand;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @Controller
 public class AuthController {
@@ -30,10 +33,8 @@ public class AuthController {
 
     public AuthController(
             AccountRegistration accountRegistration,
-            AuthenticationManager authManager,
             AccountLogin accountLogin,
-            @Value("${security.jwt.cookie-name}") String cookieName,
-            @Value("${security.jwt.ttl-minutes}") long ttlMinutes) {
+            @Value("${security.jwt.cookie-name}") String cookieName) {
         this.accountRegistration = accountRegistration;
         this.accountLogin = accountLogin;
         this.cookieName = cookieName;
@@ -46,36 +47,27 @@ public class AuthController {
         return "login";
     }
 
-    @GetMapping("/register")
-    public String showForm(Model model) {
-        model.addAttribute("registerForm", new RegisterForm());
-        return "register";
-    }
-
     @GetMapping("/registration-pending")
     public String showSuccessPage() {
         return "registration_pending";
     }
 
     @PostMapping("/register")
-    public String registerAccount(
-            @Valid @ModelAttribute("registerForm") RegisterForm form,
-            BindingResult bindingResult,
-            Model model) {
-        if (bindingResult.hasErrors()) {
-            return "register";
-        }
-
+    public ResponseEntity<?> registerAccount(@RequestBody RegisterForm form) {
         try {
-            AccountRegistrationCommand command =
-                    new AccountRegistrationCommand(
-                            form.getEmail(), form.getPassword(), form.getFirstName(), form.getLastName());
+            AccountRegistrationCommand command = new AccountRegistrationCommand(
+                    form.getEmail(),
+                    form.getPassword(),
+                    form.getFirstName(),
+                    form.getLastName());
+
             accountRegistration.register(command);
 
-            return "redirect:/registration-pending";
+            return ResponseEntity.ok(Map.of("message", "Registration successful"));
         } catch (Exception e) {
-            model.addAttribute("error", "Registration failed: " + e.getMessage());
-            return "register";
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Registration failed: " + e.getMessage()));
         }
     }
 

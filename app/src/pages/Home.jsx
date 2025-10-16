@@ -1,5 +1,5 @@
 
-function Home() {
+export default function Home() {
     const first = "First";
     const last = "Last";
 
@@ -23,5 +23,3 @@ function Home() {
         </div>
     )
 }
-
-export default Home

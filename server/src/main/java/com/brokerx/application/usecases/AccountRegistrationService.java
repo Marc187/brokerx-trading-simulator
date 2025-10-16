@@ -43,13 +43,11 @@ public class AccountRegistrationService implements AccountRegistration {
             command.email(), hashedPassword, command.firstName(), command.lastName());
 
     String token = UUID.randomUUID().toString();
-    ;
     Instant expiresAt = Instant.now().plus(Duration.ofHours(24));
     account.issueVerificationToken(token, expiresAt);
     notificationPort.sendVerificationEmail(account.getEmail(), token);
 
     accountRepository.save(account);
-
   }
 
   @Override
