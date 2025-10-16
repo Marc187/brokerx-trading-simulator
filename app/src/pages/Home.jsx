@@ -11,7 +11,7 @@ export default function Home() {
     useEffect(() => {
         const fetchWallet = async () => {
             try {
-                const res = await fetch(`${API_URL}/wallet`, { credentials: "include" });
+                const res = await fetch(`${API_URL}/wallet/me`, { credentials: "include" });
                 if (!res.ok) throw new Error("Failed to fetch wallet");
                 const data = await res.json();
                 setWallet(data);
@@ -20,9 +20,7 @@ export default function Home() {
             }
         };
 
-        // Fetch wallet only if user is already available
-        // if (user) fetchWallet();
-        setWallet({balance: 58.20})
+        if (user) fetchWallet();
     }, [user]);
 
     if (error)

@@ -83,7 +83,6 @@ public class AccountEntity {
         accountEntity.activatedAt = account.getActivatedAt();
         accountEntity.verificationToken = account.getVerificationToken();
         accountEntity.verificationExpiresAt = account.getVerificationExpiresAt();
-        accountEntity.balance = account.getBalance();
 
         return accountEntity;
     }
@@ -97,8 +96,7 @@ public class AccountEntity {
                         this.firstName,
                         this.lastName,
                         AccountStatus.valueOf(status),
-                        this.activatedAt,
-                        this.balance
+                        this.activatedAt
                 );
 
         account.issueVerificationToken(this.verificationToken, this.verificationExpiresAt);

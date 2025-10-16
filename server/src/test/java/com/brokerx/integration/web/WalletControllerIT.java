@@ -1,7 +1,7 @@
 package com.brokerx.integration.web;
 
 
-import com.brokerx.adapters.in.web.DepositController;
+import com.brokerx.adapters.in.web.WalletController;
 import com.brokerx.adapters.out.security.AuthPrincipal;
 import com.brokerx.ports.in.DepositFunds;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -31,8 +30,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
-@WebMvcTest(controllers = DepositController.class)
-class DepositControllerIT {
+@WebMvcTest(controllers = WalletController.class)
+class WalletControllerIT {
 
     @Autowired
     MockMvc mvc;

@@ -1,6 +1,6 @@
 package com.brokerx.unit.application.usecases;
 
-import com.brokerx.application.usecases.DepositFundsService;
+import com.brokerx.application.usecases.WalletService;
 import com.brokerx.domain.account.Account;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.out.AccountRepository;
@@ -19,12 +19,12 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class DepositFundsServiceTest {
+class WalletServiceTest {
 
     @Mock private AccountRepository accountRepository;
     @Mock private PaymentGateway paymentGateway;
 
-    @InjectMocks private DepositFundsService service;
+    @InjectMocks private WalletService service;
 
     @Test
     void shouldRejectNullOrTooSmallOrTooLargeAmount() {

@@ -22,8 +22,7 @@ public class AccountRepositoryAdapter implements AccountRepository {
     @Override
     public void save(Account account) {
         AccountEntity entity = AccountEntity.fromDomain(account);
-        AccountEntity saved = jpa.save(entity);
-        saved.toDomain();
+        jpa.save(entity);
     }
 
     @Override

@@ -1,12 +1,10 @@
 package com.brokerx.domain.account;
 
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
-
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.Instant;
+import java.util.UUID;
 
 @Getter
 public class Account {
@@ -17,7 +15,6 @@ public class Account {
     private final String lastName;
     private AccountStatus status;
     @Setter
-    private BigDecimal balance;
     private Instant activatedAt;
     private String verificationToken;
     private Instant verificationExpiresAt;
@@ -29,8 +26,7 @@ public class Account {
             String firstName,
             String lastName,
             AccountStatus status,
-            Instant activatedAt,
-            BigDecimal balance) {
+            Instant activatedAt) {
         this.id = uuid;
         this.email = email;
         this.passwordHash = passwordHash;
@@ -38,7 +34,6 @@ public class Account {
         this.lastName = lastName;
         this.status = status;
         this.activatedAt = activatedAt;
-        this.balance = balance == null ? BigDecimal.ZERO : balance;
     }
 
     public void issueVerificationToken(String token, Instant expiresAt) {
@@ -56,7 +51,7 @@ public class Account {
     public static Account createPending(
             String email, String passwordHash, String firstName, String lastName) {
         return new Account(
-                UUID.randomUUID(), email, passwordHash, firstName, lastName, AccountStatus.PENDING, null, BigDecimal.ZERO);
+                UUID.randomUUID(), email, passwordHash, firstName, lastName, AccountStatus.PENDING, null);
     }
 
     public void activate() {
@@ -72,13 +67,5 @@ public class Account {
 
     public void reject() {
         this.status = AccountStatus.REJECTED;
-    }
-
-    public BigDecimal credit(BigDecimal amount) {
-        Objects.requireNonNull(amount, "amount");
-        if (amount.signum() <= 0) throw new IllegalArgumentException("amount must be > 0");
-
-        this.balance = this.balance.add(amount);
-        return this.balance;
     }
 }

@@ -1,11 +1,11 @@
 package com.brokerx.application.usecases;
 
 import ch.qos.logback.classic.Logger;
-import com.brokerx.domain.account.Account;
+import com.brokerx.domain.account.Wallet;
 import com.brokerx.ports.in.DepositFunds;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
-import com.brokerx.ports.out.AccountRepository;
 import com.brokerx.ports.out.PaymentGateway;
+import com.brokerx.ports.out.WalletRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,17 +13,17 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 @Service
-public class DepositFundsService implements DepositFunds {
-    private static final Logger log = (Logger) LoggerFactory.getLogger(DepositFundsService.class);
+public class WalletService implements DepositFunds {
+    private static final Logger log = (Logger) LoggerFactory.getLogger(WalletService.class);
 
     private static final BigDecimal MIN = new BigDecimal("10.00");
     private static final BigDecimal MAX = new BigDecimal("100000.00");
 
-    private final AccountRepository accountRepository;
+    private final WalletRepository walletRepository;
     private final PaymentGateway paymentGateway;
 
-    public DepositFundsService(AccountRepository accountRepository, PaymentGateway paymentGateway) {
-        this.accountRepository = accountRepository;
+    public WalletService(WalletRepository walletRepository, PaymentGateway paymentGateway) {
+        this.walletRepository = walletRepository;
         this.paymentGateway = paymentGateway;
     }
 
@@ -40,14 +40,10 @@ public class DepositFundsService implements DepositFunds {
             throw new IllegalStateException("Payment not accepted");
         }
 
-        Account account = accountRepository.findById(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Account not active or not found"));;
+        Wallet wallet = walletRepository.findByAccountId(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Wallet not found."));;
+        Wallet newWallet = wallet.deposit(cmd.amount());
+        walletRepository.save(newWallet);
 
-        BigDecimal newBalance = account.credit(cmd.amount());
-        accountRepository.save(account);
-
-        log.info("audit.deposit.settled accountId={} amount={} newBalance={}",
-                cmd.accountId(), cmd.amount(), newBalance);
-
-        return newBalance;
+        return newWallet.getBalance();
     }
 }
