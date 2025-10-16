@@ -17,6 +17,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -56,7 +57,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 String uuidStr = tokenProvider.getSubject(token);
-                var claims = tokenProvider.getClaims(token);
+                Map<String, Object> claims = tokenProvider.getClaims(token);
                 String email = (String) claims.get("email");
 
                 AuthPrincipal principal = new AuthPrincipal(UUID.fromString(uuidStr), email);

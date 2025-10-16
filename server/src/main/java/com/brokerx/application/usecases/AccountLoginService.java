@@ -2,12 +2,14 @@ package com.brokerx.application.usecases;
 
 
 import com.brokerx.domain.account.Account;
+import com.brokerx.domain.account.AccountStatus;
 import com.brokerx.ports.in.AccountLogin;
 import com.brokerx.ports.in.dto.AccountDTO;
 import com.brokerx.ports.in.dto.AccountLoginCommand;
 import com.brokerx.ports.in.dto.AccountLoginResult;
 import com.brokerx.ports.out.AccountRepository;
 import com.brokerx.ports.out.TokenProvider;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,9 +32,11 @@ public class AccountLoginService implements AccountLogin {
         Account account = accountRepository.findByEmail(cmd.email())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
 
-        if (!passwordEncoder.matches(cmd.password(), account.getPasswordHash())) {
+        if (account.getStatus() != AccountStatus.ACTIVE)
+            throw new DisabledException("Account not active");
+
+        if (!passwordEncoder.matches(cmd.password(), account.getPasswordHash()))
             throw new IllegalArgumentException("Invalid email or password");
-        }
 
         String token = tokenProvider.issue(
                 account.getId().toString(),

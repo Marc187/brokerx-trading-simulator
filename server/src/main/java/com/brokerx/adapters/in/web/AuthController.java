@@ -81,4 +81,23 @@ public class AuthController {
             return ResponseEntity.status(401).build();
         }
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<AccountLoginResult> logout() {
+        try {
+
+            var cookie = ResponseCookie.from(cookieName, "")
+                    .httpOnly(true)
+                    .secure(false)
+                    .sameSite("Lax")
+                    .path("/")
+                    .build();
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                    .build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(401).build();
+        }
+    }
 }
