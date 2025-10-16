@@ -43,25 +43,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             token = header.substring(7);
         }
 
-        log.info("[JWT] filter hit: {} {}", req.getMethod(), req.getRequestURI());
-        log.info("[JWT] Authorization header present: {}", header != null);
-
-        if (req.getCookies() == null) {
-            log.info("[JWT] No cookies on request");
-        } else {
-            for (Cookie c : req.getCookies()) {
-                log.info("[JWT] Cookie {}={}", c.getName(), c.getValue());
-            }
-        }
-
         // Cookie
         if (token == null && req.getCookies() != null) {
             for (Cookie c : req.getCookies()) {
-                log.info("[JWT] Cookie {}={}", c.getName(), c.getValue());
-
                 if (cookieName.equals(c.getName())) {
                     token = c.getValue();
-                    log.info("[JWT] COOKIE HAS BEEN SET AS TOKEN: {}", token);
                     break;
                 }
             }
@@ -79,6 +65,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (Exception ignored) {}
         }
+
         chain.doFilter(req, res);
     }
 }

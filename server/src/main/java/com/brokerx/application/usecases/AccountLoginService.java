@@ -3,6 +3,7 @@ package com.brokerx.application.usecases;
 
 import com.brokerx.domain.account.Account;
 import com.brokerx.ports.in.AccountLogin;
+import com.brokerx.ports.in.dto.AccountDTO;
 import com.brokerx.ports.in.dto.AccountLoginCommand;
 import com.brokerx.ports.in.dto.AccountLoginResult;
 import com.brokerx.ports.out.AccountRepository;
@@ -38,6 +39,8 @@ public class AccountLoginService implements AccountLogin {
                 Map.of("email", account.getEmail())
         );
 
-        return new AccountLoginResult(token);
+        AccountDTO accountDto = new AccountDTO(account.getId(), account.getEmail(), account.getFirstName(),  account.getLastName());
+
+        return new AccountLoginResult(token, accountDto);
     }
 }

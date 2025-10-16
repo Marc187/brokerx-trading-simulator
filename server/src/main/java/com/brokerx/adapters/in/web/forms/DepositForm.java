@@ -1,16 +1,11 @@
 package com.brokerx.adapters.in.web.forms;
 
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
-import lombok.Getter;
-import lombok.Setter;
-
+import jakarta.validation.constraints.Digits;
 import java.math.BigDecimal;
 
-@Getter
-@Setter
-public class DepositForm {
-    @NotNull
-    @DecimalMin("10.00")
-    private BigDecimal amount;
-}
+public record DepositForm(
+        @DecimalMin(value = "0.01", inclusive = true, message = "Amount must be positive")
+        @Digits(integer = 12, fraction = 2)
+        BigDecimal amount
+) {}

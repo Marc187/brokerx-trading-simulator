@@ -2,9 +2,9 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./AuthContext";
 
 export default function PrivateRoute() {
-    const { isAuthed } = useAuth();
+    const { isAuthed, loading } = useAuth();
 
-    return isAuthed ?
-        <Outlet /> :
-        <Navigate to="/login" replace />;
+    if (loading) return null;
+
+    return isAuthed ? <Outlet /> : <Navigate to="/login" replace />;
 }

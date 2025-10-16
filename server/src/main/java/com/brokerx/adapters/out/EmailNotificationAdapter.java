@@ -9,24 +9,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailNotificationAdapter implements NotificationPort {
 
-  private final JavaMailSender mailSender;
-  private final String baseUrl;
+    private final JavaMailSender mailSender;
+    private final String frontendUrl;
 
-  public EmailNotificationAdapter(
-      JavaMailSender mailSender, @Value("${app.base-url}") String baseUrl) {
-    this.mailSender = mailSender;
-    this.baseUrl = baseUrl;
-  }
+    public EmailNotificationAdapter(
+            JavaMailSender mailSender, @Value("${app.frontend-url}") String frontendUrl) {
+        this.mailSender = mailSender;
+        this.frontendUrl = frontendUrl;
+    }
 
-  @Override
-  public void sendVerificationEmail(String email, String verificationToken) {
-    SimpleMailMessage message = new SimpleMailMessage();
-    String link = baseUrl + "/verify-email?token=" + verificationToken;
+    @Override
+    public void sendVerificationEmail(String email, String verificationToken) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        String link = frontendUrl + "/verify-email?token=" + verificationToken;
 
-    message.setTo(email);
-    message.setSubject("Broker X - Email Verification");
-    message.setText("Hello,\n\nPlease verify your email:\n" + link);
+        message.setTo(email);
+        message.setSubject("Broker X - Email Verification");
+        message.setText("Hello,\n\nPlease verify your email:\n" + link);
 
-    mailSender.send(message);
-  }
+        mailSender.send(message);
+    }
 }

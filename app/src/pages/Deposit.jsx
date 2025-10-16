@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { API_URL } from "@/config";
+import { Link } from "react-router-dom";
 
-export default function Register() {
+export default function Deposit() {
     const [amount, setAmount] = useState("");
     const [success, setSuccess] = useState(false);
     const [newBalance, setNewBalance] = useState(null);
@@ -11,10 +13,11 @@ export default function Register() {
         setErr("");
         setLoading(true);
         try {
-            const res = await fetch("localhost:8080/deposit", {
+            const res = await fetch(`${API_URL}/wallet/deposit`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ amount: Number(amount) }),
+                credentials: "include",
             });
 
             if (!res.ok) throw new Error("Deposit failed");
@@ -32,32 +35,69 @@ export default function Register() {
 
     if (success) {
         return (
-            <div className="container">
-                <h1>Deposit Confirmed</h1>
-                <p>New Balance: <b>{newBalance}</b></p>
-                <p><a href="/home">Return to homepage</a></p>
-                <p><Link to={'/home'}>Return to homepage</Link></p>
-                <button onClick={() => setSuccess(false)}>Make another deposit</button>
+            <div className="container py-5">
+                <div className="card shadow-sm text-center mx-auto" style={{ maxWidth: "500px" }}>
+                    <div className="card-body">
+                        <h3 className="card-title text-success mb-3">Deposit Successful!</h3>
+                        <p className="lead">Your new balance is <strong>${newBalance}</strong></p>
+                        <div className="mt-4 d-flex justify-content-center gap-3">
+                            <Link to="/home" className="btn btn-outline-primary">
+                                Return to Home
+                            </Link>
+                            <button className="btn btn-primary" onClick={() => setSuccess(false)}>
+                                Make Another Deposit
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="container">
-            <h1>Deposit Funds</h1>
-            <label>Amount</label>
-            <input
-                type="number"
-                step="0.01"
-                min="10"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-            />
-            <button onClick={handleDeposit} disabled={loading}>
-                {loading ? "Processing..." : "Deposit"}
-            </button>
-            {err && <p style={{ color: "red" }}>{err}</p>}
+        <div className="container py-5">
+            <div className="card shadow-sm mx-auto" style={{ maxWidth: "500px" }}>
+                <div className="card-body">
+                    <h3 className="card-title text-center mb-4">Deposit Funds</h3>
+                    <div className="mb-3">
+                        <label htmlFor="amount" className="form-label">
+                            Amount (min $10)
+                        </label>
+                        <input
+                            id="amount"
+                            type="number"
+                            step="0.01"
+                            min="10"
+                            className="form-control"
+                            placeholder="Enter deposit amount"
+                            value={amount}
+                            onChange={(e) => setAmount(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    {err && <div className="alert alert-danger">{err}</div>}
+
+                    <button
+                        className="btn btn-primary w-100"
+                        onClick={handleDeposit}
+                        disabled={loading || !amount}
+                    >
+                        {loading ? (
+                            <>
+                                <span
+                                    className="spinner-border spinner-border-sm me-2"
+                                    role="status"
+                                    aria-hidden="true"
+                                ></span>
+                                Processing...
+                            </>
+                        ) : (
+                            "Deposit"
+                        )}
+                    </button>
+                </div>
+            </div>
         </div>
     );
 }

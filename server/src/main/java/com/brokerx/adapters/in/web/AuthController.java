@@ -1,23 +1,20 @@
 package com.brokerx.adapters.in.web;
 
-import com.brokerx.adapters.in.web.forms.LoginForm;
 import com.brokerx.adapters.in.web.forms.RegisterForm;
 import com.brokerx.ports.in.AccountLogin;
 import com.brokerx.ports.in.AccountRegistration;
 import com.brokerx.ports.in.dto.AccountLoginCommand;
 import com.brokerx.ports.in.dto.AccountLoginResult;
 import com.brokerx.ports.in.dto.AccountRegistrationCommand;
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 
@@ -28,9 +25,6 @@ public class AuthController {
     private final AccountLogin accountLogin;
     private final String cookieName;
 
-    @Value("${app.base-url}")
-    private String baseUrl;
-
     public AuthController(
             AccountRegistration accountRegistration,
             AccountLogin accountLogin,
@@ -38,18 +32,6 @@ public class AuthController {
         this.accountRegistration = accountRegistration;
         this.accountLogin = accountLogin;
         this.cookieName = cookieName;
-    }
-
-    @GetMapping("/login")
-    public String loginPage(
-            @ModelAttribute("loginForm") LoginForm loginForm,
-            @ModelAttribute(name = "error", binding = false) String error) {
-        return "login";
-    }
-
-    @GetMapping("/registration-pending")
-    public String showSuccessPage() {
-        return "registration_pending";
     }
 
     @PostMapping("/register")
@@ -71,18 +53,13 @@ public class AuthController {
         }
     }
 
-    @GetMapping("/verify-email")
+    @PostMapping("/verify-email")
     public ResponseEntity<String> verifyEmail(@RequestParam String token) {
         if (accountRegistration.confirmVerification(token)) {
-            String successMessage =
-                    "Email verified successfully! <br/>"
-                            + "You can now login: <a href=\""
-                            + baseUrl
-                            + "/login\">Go to Login</a>";
-            return ResponseEntity.ok(successMessage);
-        } else {
-            return ResponseEntity.badRequest().body("Invalid or expired token");
+            return ResponseEntity.ok().build();
         }
+
+        return ResponseEntity.badRequest().body("Invalid or expired token");
     }
 
     @PostMapping("/auth/login")
@@ -91,7 +68,7 @@ public class AuthController {
             AccountLoginResult result = accountLogin.login(new AccountLoginCommand(req.email(), req.password()));
 
             var cookie = ResponseCookie.from(cookieName, result.token())
-                    .httpOnly(false)
+                    .httpOnly(true)
                     .secure(false)
                     .sameSite("Lax")
                     .path("/")
@@ -99,22 +76,9 @@ public class AuthController {
 
             return ResponseEntity.ok()
                     .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                    .body(new AccountLoginResult(result.token()));
+                    .body(result);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.status(401).build();
         }
-    }
-
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        ResponseCookie cookie =
-                ResponseCookie.from(cookieName, "")
-                        .httpOnly(true)
-                        .secure(true)
-                        .sameSite("Strict")
-                        .path("/")
-                        .maxAge(0)
-                        .build();
-        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
     }
 }
