@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 public class WalletService implements WalletUseCase {
@@ -45,5 +46,15 @@ public class WalletService implements WalletUseCase {
         walletRepository.save(newWallet);
 
         return newWallet.getBalance();
+    }
+
+    @Override
+    public Wallet getWalletByAccountId(UUID accountId) {
+        if (accountId == null) {
+            throw new IllegalArgumentException("Account ID cannot be null");
+        }
+
+        return walletRepository.findByAccountId(accountId)
+                .orElseThrow(() -> new IllegalStateException("Wallet not found for account " + accountId));
     }
 }

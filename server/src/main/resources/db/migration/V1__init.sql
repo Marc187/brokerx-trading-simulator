@@ -61,3 +61,7 @@ VALUES
     ('22222222-2222-2222-2222-222222222222', 'paul.pending@demo.local', 'hash_pending', 'Paul', 'Pending', 'PENDING', NULL),
     ('33333333-3333-3333-3333-333333333333', 'rachel.rejected@demo.local', 'hash_rejected', 'Rachel', 'Rejected', 'REJECTED', NOW() - INTERVAL '2 days'),
     ('44444444-4444-4444-4444-444444444444', 'demo-2559@example.test', 'disabled_demo_account', 'Demo', 'Investor', 'ACTIVE', NOW() - INTERVAL '2 days');
+
+INSERT INTO wallets (id, account_id, balance)
+VALUES
+    ('44444444-4444-4444-4444-444444444444', '44444444-4444-4444-4444-444444444444', 500)

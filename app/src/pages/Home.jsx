@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 export default function Home() {
     const { user } = useAuth();
-    const [wallet, setWallet] = useState({balance: 58.20});
+    const [wallet, setWallet] = useState();
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -30,7 +30,7 @@ export default function Home() {
             </div>
         );
 
-    if (!user)
+    if (!user || !wallet)
         return (
             <div className="d-flex justify-content-center align-items-center vh-100">
                 <div className="spinner-border text-primary">

@@ -20,9 +20,13 @@ export default function Deposit() {
                 credentials: "include",
             });
 
-            if (!res.ok) throw new Error("Deposit failed");
-            const data = await res.json();
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                const msg = errData?.amount || errData?.error || "Deposit failed";
+                throw new Error(msg);
+            }
 
+            const data = await res.json();
             setNewBalance(data.newBalance);
             setSuccess(true);
             setAmount("");
