@@ -37,7 +37,6 @@ spring:
 management:
   endpoints:
     web:
-      base-path: /
       exposure:
         include: "health,info"
 
@@ -47,9 +46,3 @@ security:
     secret: ${JWT_SECRET}
     ttl-minutes: 60
     cookie-name: BROKERX_JWT
-
-logging:
-  level:
-    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: DEBUG
-    org.springframework.security: DEBUG
-    org.springframework.web.servlet.DispatcherServlet: DEBUG
