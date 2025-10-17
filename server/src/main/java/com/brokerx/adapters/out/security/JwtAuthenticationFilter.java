@@ -36,25 +36,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
 
-        String token = null;
-
-        // Bearer token
-        var header = req.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            token = header.substring(7);
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
+            chain.doFilter(req, res);
+            return;
         }
 
-        // Cookie
-        if (token == null && req.getCookies() != null) {
-            for (Cookie c : req.getCookies()) {
-                if (cookieName.equals(c.getName())) {
-                    token = c.getValue();
-                    break;
-                }
-            }
-        }
+        String token = resolveToken(req);
 
-        if (token != null) {
+        if (token != null && !token.isBlank()) {
             try {
                 String uuidStr = tokenProvider.getSubject(token);
                 Map<String, Object> claims = tokenProvider.getClaims(token);
@@ -64,9 +53,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 var auth = new UsernamePasswordAuthenticationToken(principal, null, List.of());
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
                 SecurityContextHolder.getContext().setAuthentication(auth);
-            } catch (Exception ignored) {}
+            } catch (Exception ex) {
+                log.debug("JWT auth skipped: {}", ex.getMessage());
+            }
         }
 
         chain.doFilter(req, res);
     }
+
+    private String resolveToken(HttpServletRequest req) {
+        // Bearer
+        String header = req.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")) {
+            return header.substring(7);
+        }
+        // 2) HttpOnly Cookie
+        Cookie[] cookies = req.getCookies();
+        if (cookies != null) {
+            for (Cookie c : cookies) {
+                if (cookieName.equals(c.getName())) {
+                    return c.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
+//    // Skip this filter for public actuator endpoints (optional, but reduces noise)
+//    @Override
+//    protected boolean shouldNotFilter(HttpServletRequest request) {
+//        String path = request.getRequestURI();
+//        return "/actuator/health".equals(path) || "/actuator/info".equals(path);
+//    }
 }

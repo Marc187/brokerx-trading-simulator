@@ -8,7 +8,7 @@ import java.util.UUID;
 
 @Repository
 public interface WalletRepository {
-    void save(Wallet wallet);
+    Wallet save(Wallet wallet);
 
     Optional<Wallet> findByAccountId(UUID accountId);
 }

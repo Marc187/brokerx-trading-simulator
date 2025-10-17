@@ -1,6 +1,7 @@
 package com.brokerx.config;
 
 import com.brokerx.adapters.out.security.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
@@ -24,8 +25,16 @@ import java.util.List;
 public class SecurityConfig {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/", "/register", "/verify-email",
-            "/login", "/auth/login", "/logout", "/actuator/health", "/actuator/info"
+            "/",
+            "/register",
+            "/verify-email",
+            "/login",
+            "/auth/login",
+            "/logout",
+            "/actuator/health",
+            "/actuator/info",
+            "/error",
+            "/error/**"
     };
 
     private final JwtAuthenticationFilter jwtFilter;
@@ -52,6 +61,18 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .anyRequest().authenticated()
+                )
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((req, res, e) -> {
+                            // 401
+                            System.out.println("AUTH ENTRYPOINT 401: " + e.getMessage());
+                            res.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+                        })
+                        .accessDeniedHandler((req, res, e) -> {
+                            // 403
+                            System.out.println("ACCESS DENIED 403: " + e.getMessage());
+                            res.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden");
+                        })
                 )
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

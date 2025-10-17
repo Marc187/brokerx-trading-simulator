@@ -1,6 +1,7 @@
 package com.brokerx.application.usecases;
 
 import ch.qos.logback.classic.Logger;
+import com.brokerx.domain.account.Wallet;
 import com.brokerx.ports.in.WalletUseCase;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.out.PaymentGateway;
@@ -39,8 +40,8 @@ public class WalletService implements WalletUseCase {
             throw new IllegalStateException("Payment not accepted");
         }
 
-        com.brokerx.domain.account.Wallet wallet = walletRepository.findByAccountId(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Wallet not found."));;
-        com.brokerx.domain.account.Wallet newWallet = wallet.deposit(cmd.amount());
+        Wallet wallet = walletRepository.findByAccountId(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Wallet not found."));;
+        Wallet newWallet = wallet.deposit(cmd.amount());
         walletRepository.save(newWallet);
 
         return newWallet.getBalance();

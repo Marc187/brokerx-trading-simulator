@@ -41,28 +41,34 @@ public class Account {
         this.verificationExpiresAt = expiresAt;
     }
 
-    public boolean canActivateWith(String token, Instant now) {
-        return token != null
-                && token.equals(this.verificationToken)
-                && this.verificationExpiresAt != null
-                && now.isBefore(this.verificationExpiresAt);
-    }
-
     public static Account createPending(
             String email, String passwordHash, String firstName, String lastName) {
         return new Account(
                 UUID.randomUUID(), email, passwordHash, firstName, lastName, AccountStatus.PENDING, null);
     }
 
-    public void activate() {
+    public void activate(String token) {
+        Instant now = Instant.now();
+
         if (this.status != AccountStatus.PENDING) {
             throw new IllegalStateException("Only PENDING accounts can be activated");
         }
 
+        if (token == null || !token.equals(this.verificationToken)) {
+            throw new IllegalArgumentException("Invalid verification token");
+        }
+        if (this.verificationExpiresAt == null || this.verificationExpiresAt.isBefore(now)) {
+            throw new IllegalStateException("Verification token expired");
+        }
+
         this.status = AccountStatus.ACTIVE;
-        this.activatedAt = Instant.now();
+        this.activatedAt = now;
         this.verificationToken = null;
         this.verificationExpiresAt = null;
+    }
+
+    public boolean isActive() {
+        return this.status == AccountStatus.ACTIVE;
     }
 
     public void reject() {

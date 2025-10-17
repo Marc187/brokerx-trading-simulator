@@ -17,9 +17,10 @@ public class WalletRepositoryAdapter implements WalletRepository {
     }
 
     @Override
-    public void save(Wallet wallet) {
+    public Wallet save(Wallet wallet) {
         WalletEntity entity = WalletEntity.fromDomain(wallet);
         jpa.save(entity);
+        return wallet;
     }
 
     @Override

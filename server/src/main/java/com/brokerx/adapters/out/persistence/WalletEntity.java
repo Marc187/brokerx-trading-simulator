@@ -15,7 +15,7 @@ import java.util.UUID;
 public class WalletEntity {
 
     @Id
-    @GeneratedValue
+    @Column(nullable = false, updatable = false, columnDefinition = "uuid")
     private UUID id;
 
     @Setter
@@ -26,10 +26,13 @@ public class WalletEntity {
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal balance = BigDecimal.ZERO;
 
-    @Column(name = "created_at", nullable = false, updatable = false,
-            columnDefinition = "TIMESTAMPTZ DEFAULT NOW()")
+    @Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "TIMESTAMPTZ DEFAULT NOW()")
     private Instant createdAt;
 
+    @PrePersist
+    void onCreate() {
+        if (createdAt == null) createdAt = Instant.now(); // safety net
+    }
 
     public WalletEntity() {}
 

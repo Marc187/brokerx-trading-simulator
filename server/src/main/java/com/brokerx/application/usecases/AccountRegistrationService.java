@@ -13,8 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.brokerx.ports.out.WalletRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AccountRegistrationService implements AccountRegistration {
@@ -58,24 +60,28 @@ public class AccountRegistrationService implements AccountRegistration {
     }
 
     @Override
+    @Transactional
     public boolean confirmVerification(String token) {
         Optional<Account> maybeAccount = accountRepository.findByVerificationToken(token);
-        if (maybeAccount.isEmpty()) {
-            return false;
-        }
+
+        if (maybeAccount.isEmpty()) return false;
 
         Account account = maybeAccount.get();
-        Instant expiresAt = account.getVerificationExpiresAt();
-        if (expiresAt == null || expiresAt.isBefore(Instant.now())) {
-            return false;
+        UUID accountId = account.getId();
+
+        if (account.isActive()) {
+            walletRepository.findByAccountId(accountId).orElseGet(() -> walletRepository.save(Wallet.create(accountId)));
+            return true;
         }
 
-        account.activate();
-        Wallet newWallet = Wallet.create(account.getId());
+        Instant expiresAt = account.getVerificationExpiresAt();
+        if (expiresAt == null || expiresAt.isBefore(Instant.now())) return false;
 
+        account.activate(token);
         accountRepository.save(account);
-        walletRepository.save(newWallet);
+        walletRepository.findByAccountId(accountId).orElseGet(() -> walletRepository.save(Wallet.create(accountId)));
 
         return true;
     }
+
 }

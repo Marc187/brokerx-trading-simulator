@@ -4,6 +4,9 @@ app:
 
 server:
   port: 8080
+  error:
+    include-message: always
+    include-stacktrace: always
 
 spring:
   application:
@@ -46,3 +49,10 @@ security:
     secret: ${JWT_SECRET}
     ttl-minutes: 60
     cookie-name: BROKERX_JWT
+
+logging:
+  level:
+    org.springframework.security: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
