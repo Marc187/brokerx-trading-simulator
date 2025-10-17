@@ -1,8 +1,7 @@
 package com.brokerx.application.usecases;
 
 import ch.qos.logback.classic.Logger;
-import com.brokerx.domain.account.Wallet;
-import com.brokerx.ports.in.DepositFunds;
+import com.brokerx.ports.in.WalletUseCase;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.out.PaymentGateway;
 import com.brokerx.ports.out.WalletRepository;
@@ -13,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 @Service
-public class WalletService implements DepositFunds {
+public class WalletService implements WalletUseCase {
     private static final Logger log = (Logger) LoggerFactory.getLogger(WalletService.class);
 
     private static final BigDecimal MIN = new BigDecimal("10.00");
@@ -40,8 +39,8 @@ public class WalletService implements DepositFunds {
             throw new IllegalStateException("Payment not accepted");
         }
 
-        Wallet wallet = walletRepository.findByAccountId(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Wallet not found."));;
-        Wallet newWallet = wallet.deposit(cmd.amount());
+        com.brokerx.domain.account.Wallet wallet = walletRepository.findByAccountId(cmd.accountId()).orElseThrow(() -> new IllegalStateException("Wallet not found."));;
+        com.brokerx.domain.account.Wallet newWallet = wallet.deposit(cmd.amount());
         walletRepository.save(newWallet);
 
         return newWallet.getBalance();

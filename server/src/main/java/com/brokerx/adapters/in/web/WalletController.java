@@ -2,7 +2,7 @@ package com.brokerx.adapters.in.web;
 
 import com.brokerx.adapters.in.web.forms.DepositForm;
 import com.brokerx.adapters.out.security.AuthPrincipal;
-import com.brokerx.ports.in.DepositFunds;
+import com.brokerx.ports.in.WalletUseCase;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.in.dto.DepositResponse;
 import jakarta.validation.Valid;
@@ -19,9 +19,9 @@ import java.util.UUID;
 
 @Controller
 public class WalletController {
-    private final DepositFunds depositFunds;
+    private final WalletUseCase depositFunds;
 
-    public WalletController(DepositFunds depositFunds) {
+    public WalletController(WalletUseCase depositFunds) {
         this.depositFunds = depositFunds;
     }
 

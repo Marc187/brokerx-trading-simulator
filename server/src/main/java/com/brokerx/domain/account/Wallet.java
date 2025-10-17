@@ -21,10 +21,8 @@ public class Wallet {
         this.createdAt = createdAt;
     }
 
-    public Wallet(UUID accountId, BigDecimal initialBalance) {
-        this(UUID.randomUUID(), accountId,
-                initialBalance != null ? initialBalance : BigDecimal.ZERO,
-                Instant.now());
+    public static Wallet create(UUID accountId) {
+        return new Wallet(UUID.randomUUID(), accountId, BigDecimal.ZERO, Instant.now());
     }
 
     public Wallet deposit(BigDecimal amount) {

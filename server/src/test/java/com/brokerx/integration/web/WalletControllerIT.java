@@ -3,7 +3,7 @@ package com.brokerx.integration.web;
 
 import com.brokerx.adapters.in.web.WalletController;
 import com.brokerx.adapters.out.security.AuthPrincipal;
-import com.brokerx.ports.in.DepositFunds;
+import com.brokerx.ports.in.WalletUseCase;
 import com.brokerx.ports.in.dto.DepositFundsCommand;
 import com.brokerx.ports.out.TokenProvider;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class WalletControllerIT {
     MockMvc mvc;
 
     @MockitoBean
-    DepositFunds depositFunds;
+    WalletUseCase depositFunds;
 
     @MockitoBean
     TokenProvider tokenProvider;

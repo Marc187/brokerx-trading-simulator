@@ -43,7 +43,7 @@ export default function Home() {
         <div className="container mt-5">
             <div className="text-center mb-4">
                 <h1 className="fw-bold">Welcome back, {user.firstName}!</h1>
-                <p className="text-muted">Here’s your account overview</p>
+                <p className="text-muted">Here's your account overview</p>
             </div>
 
             <div className="card mx-auto shadow-sm border-0" style={{ maxWidth: "400px" }}>

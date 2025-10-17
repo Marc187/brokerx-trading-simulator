@@ -4,6 +4,6 @@ import com.brokerx.ports.in.dto.DepositFundsCommand;
 
 import java.math.BigDecimal;
 
-public interface DepositFunds {
+public interface WalletUseCase {
     BigDecimal deposit(DepositFundsCommand cmd);
 }

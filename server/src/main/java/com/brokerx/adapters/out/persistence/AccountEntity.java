@@ -48,9 +48,6 @@ public class AccountEntity {
     @Column(name = "verification_expires_at")
     private Instant verificationExpiresAt;
 
-    @Column(name = "balance", nullable = false)
-    private BigDecimal balance = BigDecimal.ZERO;
-
     protected AccountEntity() {
     }
 
