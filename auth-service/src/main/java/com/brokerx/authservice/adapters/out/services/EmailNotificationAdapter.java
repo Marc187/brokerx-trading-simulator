@@ -4,6 +4,7 @@ import com.brokerx.authservice.ports.out.NotificationPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -18,6 +19,7 @@ public class EmailNotificationAdapter implements NotificationPort {
         this.frontendUrl = frontendUrl;
     }
 
+    @Async
     @Override
     public void sendVerificationEmail(String email, String verificationToken) {
         SimpleMailMessage message = new SimpleMailMessage();
