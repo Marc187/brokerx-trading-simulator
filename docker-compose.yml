@@ -24,6 +24,7 @@ services:
         shared: .
     environment:
       JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
     ports:
       - "8080:8080"
     networks:
@@ -52,6 +53,7 @@ services:
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
     healthcheck:

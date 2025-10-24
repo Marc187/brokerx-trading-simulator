@@ -20,6 +20,14 @@ spring:
           default-filters:
             - RemoveResponseHeader=Server
 
+
+
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    cookie-name: ${ACCESS_TOKEN}
+
 logging:
   level:
     org.springframework.cloud.gateway: DEBUG

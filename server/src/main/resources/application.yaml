@@ -50,7 +50,7 @@ security:
     issuer: brokerx
     secret: ${JWT_SECRET}
     ttl-minutes: 60
-    cookie-name: BROKERX_JWT
+    cookie-name: ${ACCESS_TOKEN}
 
 logging:
   level:

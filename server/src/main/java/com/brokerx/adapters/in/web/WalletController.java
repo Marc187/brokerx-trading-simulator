@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,8 +30,10 @@ public class WalletController {
     }
 
     @GetMapping("/wallet/me")
-    public ResponseEntity<?> getMyWallet(@AuthenticationPrincipal AuthPrincipal principal) {
-        Wallet wallet = walletService.getWalletByAccountId(principal.id());
+    public ResponseEntity<?> getMyWallet(@AuthenticationPrincipal Jwt jwt) {
+        UUID accountId = UUID.fromString(jwt.getSubject());
+
+        Wallet wallet = walletService.getWalletByAccountId(accountId);
 
         return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
     }
@@ -38,9 +41,9 @@ public class WalletController {
     @PostMapping("/wallet/deposit")
     public ResponseEntity<?> deposit(
             @Valid @RequestBody DepositForm req,
-            @AuthenticationPrincipal AuthPrincipal principal
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        UUID accountId = principal.id();
+        UUID accountId = UUID.fromString(jwt.getSubject());
         BigDecimal newBalance = walletService.deposit(new DepositFundsCommand(accountId, req.amount()));
         return ResponseEntity.ok(new DepositResponse(newBalance));
     }
