@@ -19,7 +19,7 @@ export default function VerifyEmail() {
 
     const verifyEmail = async () => {
       try {
-        const res = await fetch(`${API_URL}/verify-email?token=${token}`, {
+        const res = await fetch(`${API_URL}/auth/verify-email?token=${token}`, {
           method: "POST",
         });
 

@@ -62,7 +62,7 @@ public class AuthController {
         return ResponseEntity.badRequest().body("Invalid or expired token");
     }
 
-    @PostMapping("/auth/login")
+    @PostMapping("/login")
     public ResponseEntity<AccountLoginResult> login(@RequestBody AccountLoginCommand req) {
         try {
             AccountLoginResult result = accountLogin.login(new AccountLoginCommand(req.email(), req.password()));

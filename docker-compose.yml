@@ -1,9 +1,10 @@
 services:
 
   frontend:
-    container_name: brokerx-frontend
     build:
       context: ./app
+      additional_contexts:
+        shared: .
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
         VITE_APP_NAME: BrokerX
@@ -13,21 +14,15 @@ services:
     ports:
       - "3000:80"
 
-  backend:
-    container_name: brokerx-backend
+  api-gateway:
     build:
-      context: ./server
+      context: ./api-gateway
+      additional_contexts:
+        shared: .
     depends_on:
       db:
         condition: service_healthy
     environment:
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-      DB_HOST: db
-      DB_NAME: ${DB_NAME:-brokerx}
-      DB_USER: ${DB_USER:-brokerx}
-      DB_PASS: ${DB_PASS}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
     ports:
       - "8080:8080"
@@ -37,8 +32,32 @@ services:
       timeout: 3s
       retries: 10
 
+  backend:
+    build:
+      context: ./server
+      additional_contexts:
+        shared: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/brokerx
+      DB_NAME: ${DB_NAME:-brokerx}
+      DB_USER: ${DB_USER:-brokerx}
+      DB_PASS: ${DB_PASS}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
   db:
-    container_name: brokerx-db
     image: postgres:16
     environment:
       POSTGRES_DB: ${DB_NAME:-brokerx}

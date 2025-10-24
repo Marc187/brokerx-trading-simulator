@@ -36,6 +36,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
 
+        System.out.println("[SERVER REQUEST]: " + req.getMethod() + " " + req.getRequestURI());
+
         if (SecurityContextHolder.getContext().getAuthentication() != null) {
             chain.doFilter(req, res);
             return;
@@ -78,11 +80,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         return null;
     }
-
-//    // Skip this filter for public actuator endpoints (optional, but reduces noise)
-//    @Override
-//    protected boolean shouldNotFilter(HttpServletRequest request) {
-//        String path = request.getRequestURI();
-//        return "/actuator/health".equals(path) || "/actuator/info".equals(path);
-//    }
 }

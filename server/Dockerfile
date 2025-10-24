@@ -12,13 +12,10 @@ RUN mvn -B -q -DskipTests package
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
 
-# Non-root user for safety
 RUN useradd -ms /bin/bash spring
 USER spring
 
 COPY --from=build /app/target/*.jar app.jar
 
-EXPOSE 8080
-ENV SPRING_PROFILES_ACTIVE=prod
-
-ENTRYPOINT ["java","-jar","/app/app.jar"]
+#ENTRYPOINT ["java","-jar","/app/app.jar"]
+ENTRYPOINT ["java","-Dreactor.netty.http.server.accessLogEnabled=true","-jar","/app/app.jar"]

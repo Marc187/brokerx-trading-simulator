@@ -2,7 +2,7 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
 
 server:
-  port: 8080
+  port: 8081
   error:
     include-message: always
     include-stacktrace: always
@@ -11,7 +11,7 @@ spring:
   application:
     name: brokerx
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:5432/${DB_NAME:brokerx}
+    url: ${SPRING_DATASOURCE_URL}
     username: ${DB_USER:brokerx}
     password: ${DB_PASS:brokerx}
   jpa:
