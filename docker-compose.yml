@@ -1,5 +1,9 @@
-services:
+networks:
+  public:
+  internal:
+    internal: true
 
+services:
   frontend:
     build:
       context: ./app
@@ -8,24 +12,23 @@ services:
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
         VITE_APP_NAME: BrokerX
-    depends_on:
-      backend:
-        condition: service_healthy
     ports:
       - "3000:80"
+    networks:
+      - public
 
   api-gateway:
     build:
       context: ./api-gateway
       additional_contexts:
         shared: .
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       JWT_SECRET: ${JWT_SECRET}
     ports:
       - "8080:8080"
+    networks:
+      - public
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -49,8 +52,8 @@ services:
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-    ports:
-      - "8081:8081"
+    networks:
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -70,5 +73,8 @@ services:
       retries: 10
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks:
+      - internal
+
 volumes:
   db_data:
