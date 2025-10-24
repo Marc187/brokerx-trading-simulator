@@ -1,5 +1,6 @@
 networks:
   public:
+  egress: # for outbound services (gmail)
   internal:
     internal: true
 
@@ -56,6 +57,7 @@ services:
       ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
+      - egress
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
