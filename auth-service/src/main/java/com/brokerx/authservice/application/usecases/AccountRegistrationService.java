@@ -5,9 +5,12 @@ import com.brokerx.authservice.ports.in.AccountRegistration;
 import com.brokerx.authservice.ports.in.dto.AccountRegistrationCommand;
 import com.brokerx.authservice.ports.out.AccountRepository;
 import com.brokerx.authservice.ports.out.NotificationPort;
+import com.brokerx.authservice.ports.out.TokenProvider;
+import com.brokerx.authservice.ports.out.WalletServicePort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -18,19 +21,19 @@ import java.util.UUID;
 public class AccountRegistrationService implements AccountRegistration {
 
     private final AccountRepository accountRepository;
-//    private final WalletRepository walletRepository;
     private final PasswordEncoder passwordEncoder;
     private final NotificationPort notificationPort;
+    private final WalletServicePort walletService;
 
     public AccountRegistrationService(
             AccountRepository accountRepository,
-//            WalletRepository walletRepository,
             PasswordEncoder passwordEncoder,
-            NotificationPort notificationPort) {
+            NotificationPort notificationPort,
+            WalletServicePort walletService) {
         this.accountRepository = accountRepository;
-//        this.walletRepository = walletRepository;
         this.passwordEncoder = passwordEncoder;
         this.notificationPort = notificationPort;
+        this.walletService = walletService;
     }
 
     @Override
@@ -63,19 +66,19 @@ public class AccountRegistrationService implements AccountRegistration {
         if (maybeAccount.isEmpty()) return false;
 
         Account account = maybeAccount.get();
-//        UUID accountId = account.getId(); // TODO ADD BACK WALLET CREATION
+        UUID accoundId = account.getId();
 
-//        if (account.isActive()) {
-//            walletRepository.findByAccountId(accountId).orElseGet(() -> walletRepository.save(Wallet.create(accountId)));
-//            return true;
-//        }
-//
+        if (account.isActive()) {
+            walletService.createWalletForAccount(accoundId);
+            return true;
+        }
+
         Instant expiresAt = account.getVerificationExpiresAt();
         if (expiresAt == null || expiresAt.isBefore(Instant.now())) return false;
-//
+
         account.activate(token);
         accountRepository.save(account);
-//        walletRepository.findByAccountId(accountId).orElseGet(() -> walletRepository.save(Wallet.create(accountId)));
+        walletService.createWalletForAccount(accoundId);
 
         return true;
     }

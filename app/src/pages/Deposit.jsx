@@ -13,7 +13,7 @@ export default function Deposit() {
         setErr("");
         setLoading(true);
         try {
-            const res = await fetch(`${API_URL}/wallet/deposit`, {
+            const res = await fetch(`${API_URL}/wallets/deposit`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ amount: Number(amount) }),

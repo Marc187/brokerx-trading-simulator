@@ -17,6 +17,13 @@ spring:
               filters:
                 - StripPrefix=3
                 - AddRequestHeader=X-From, gateway
+            - id: wallet-service
+              uri: http://wallet-service:8082
+              predicates:
+                - Path=/api/v1/wallets/**
+              filters:
+                - StripPrefix=3
+                - AddRequestHeader=X-From, gateway
           default-filters:
             - RemoveResponseHeader=Server
 

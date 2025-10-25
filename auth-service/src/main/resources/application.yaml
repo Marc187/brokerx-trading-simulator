@@ -1,6 +1,6 @@
 app:
   frontend-url: ${FRONTEND_URL:http://localhost:3000}
-
+  api-gateway-url: ${API_GATEWAY_URL}
 server:
   port: 8081
   error:
