@@ -4,14 +4,20 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function Home() {
-    const { user } = useAuth();
+    const { user, token } = useAuth();
     const [wallet, setWallet] = useState();
     const [error, setError] = useState("");
 
     useEffect(() => {
         const fetchWallet = async () => {
             try {
-                const res = await fetch(`${API_URL}/wallets/me`, { credentials: "include" });
+                const res = await fetch(`${API_URL}/wallets/me`, {
+                    credentials: "include",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                });
                 if (!res.ok) throw new Error("Failed to fetch wallet");
                 const data = await res.json();
                 setWallet(data);

@@ -12,6 +12,15 @@ export function AuthProvider({ children }) {
             return null;
         }
     });
+
+    const [token, setToken] = useState(() => {
+        try {
+            return sessionStorage.getItem("token") || null;
+        } catch {
+            return null;
+        }
+    });
+
     const [loading, setLoading] = useState(false);
 
     const login = async (email, password) => {
@@ -37,13 +46,17 @@ export function AuthProvider({ children }) {
             console.log(data)
 
             if (!data?.user) throw new Error("Missing user in response");
+            if (!data?.token) throw new Error("Missing token in response");
+
 
             console.log(data)
             console.log(data.user)
             console.log(data.token)
 
             setUser(data.user);
+            setToken(data.token);
             sessionStorage.setItem("user", JSON.stringify(data.user));
+            sessionStorage.setItem("token", data.token);
         } finally {
             setLoading(false);
         }
@@ -59,13 +72,15 @@ export function AuthProvider({ children }) {
             // ignore
         } finally {
             setUser(null);
+            setToken(null);
             sessionStorage.removeItem("user");
+            sessionStorage.removeItem("token");
         }
     };
 
     const value = useMemo(
-        () => ({ user, isAuthed: !!user, loading, login, logout }),
-        [user, loading]
+        () => ({ user, token, isAuthed: !!user && !!token, loading, login, logout }),
+        [user, token, loading]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

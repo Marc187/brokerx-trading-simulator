@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { API_URL } from "@/config";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/auth/AuthContext";
 
 export default function Deposit() {
+    const { token } = useAuth();
     const [amount, setAmount] = useState("");
     const [success, setSuccess] = useState(false);
     const [newBalance, setNewBalance] = useState(null);
@@ -15,7 +17,10 @@ export default function Deposit() {
         try {
             const res = await fetch(`${API_URL}/wallets/deposit`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
                 body: JSON.stringify({ amount: Number(amount) }),
                 credentials: "include",
             });
