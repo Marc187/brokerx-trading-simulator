@@ -37,33 +37,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # backend: TODO REMOVE
-  #   build:
-  #     context: ./server
-  #     additional_contexts:
-  #       shared: .
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   environment:
-  #     FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
-  #     SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/brokerx
-  #     DB_NAME: ${DB_NAME:-brokerx}
-  #     DB_USER: ${DB_USER:-brokerx}
-  #     DB_PASS: ${DB_PASS}
-  #     SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
-  #     SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
-  #     JWT_SECRET: ${JWT_SECRET}
-  #     ACCESS_TOKEN: ${ACCESS_TOKEN}
-  #   networks:
-  #     - internal
-  #     - egress
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
-  #     interval: 10s
-  #     timeout: 3s
-  #     retries: 10
-
   auth-service:
     build:
       context: ./auth-service
@@ -155,22 +128,52 @@ services:
       - internal
       - public # TODO REMOVE
 
-  # db:
-  #   image: postgres:16
-  #   environment:
-  #     POSTGRES_DB: brokerx
-  #     POSTGRES_USER: ${DB_USER:-brokerx}
-  #     POSTGRES_PASSWORD: ${DB_PASS}
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
-  #     interval: 5s
-  #     timeout: 3s
-  #     retries: 10
-  #   volumes:
-  #     - db_data:/var/lib/postgresql/data
-  #   networks:
-  #     - internal
+  order-service:
+    build:
+      context: ./order-service
+      additional_contexts:
+        shared: .
+    depends_on:
+      order-db:
+        condition: service_healthy
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL}
+      API_GATEWAY_URL: ${API_GATEWAY_URL}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/order-db
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - internal
+      - public # TODO REMOVE
+    ports:
+      - "8083:8083" # TODO REMOVE
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  order-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: order-db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - order_db_data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432" # TODO REMOVE
+    networks:
+      - internal
+      - public # TODO REMOVE
 
 volumes:
   auth_db_data:
   wallet_db_data:
+  order_db_data:

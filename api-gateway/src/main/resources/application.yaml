@@ -23,7 +23,14 @@ spring:
                 - Path=/api/v1/wallets/**
               filters:
                 - StripPrefix=3
-                - AddRequestHeader=X-From, gateway
+                - AddRequestHeader=X-From, gateway # TODO Try move filters to default-filters
+            - id: order-service
+              uri: http://order-service:8083
+              predicates:
+               - Path=/api/v1/orders/**
+              filters:
+               - StripPrefix=3
+               - AddRequestHeader=X-From, gateway
           default-filters:
             - RemoveResponseHeader=Server
 

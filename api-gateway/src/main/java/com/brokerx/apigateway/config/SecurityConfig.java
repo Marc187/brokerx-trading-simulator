@@ -67,7 +67,12 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(c -> c.configurationSource(corsSource))
                 .authorizeExchange(ex -> ex
-                        .pathMatchers("/actuator/**","/api/v1/auth/**", "/api/v1/wallets/actuator/**").permitAll()
+                        .pathMatchers(
+                                "/api/v1/auth/**",              // Auth is all public
+                                "/api/v1/orders/actuator/**",   // All actuators public
+                                "/api/v1/wallets/actuator/**",
+                                "/actuator/**"
+                        ).permitAll()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 ->

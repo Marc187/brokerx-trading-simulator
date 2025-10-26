@@ -1,9 +1,12 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useMemo, useState  } from "react";
+import { useNavigate } from "react-router-dom";
 import { API_URL } from "@/config";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+    const navigate = useNavigate();
+
     const [user, setUser] = useState(() => {
         try {
             const raw = sessionStorage.getItem("user");
@@ -75,6 +78,7 @@ export function AuthProvider({ children }) {
             setToken(null);
             sessionStorage.removeItem("user");
             sessionStorage.removeItem("token");
+            navigate("/")
         }
     };
 

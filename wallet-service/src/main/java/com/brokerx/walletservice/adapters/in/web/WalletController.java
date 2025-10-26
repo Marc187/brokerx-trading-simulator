@@ -39,6 +39,12 @@ public class WalletController {
         return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
     }
 
+    @GetMapping("/{accountId}")
+    public ResponseEntity<?> getWalletByAccountId(@PathVariable UUID accountId) {
+        Wallet wallet = walletService.getWalletByAccountId(accountId);
+        return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
+    }
+
     @PostMapping("/deposit")
     public ResponseEntity<?> deposit(
             @Valid @RequestBody DepositForm req,
