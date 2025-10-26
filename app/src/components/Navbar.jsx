@@ -9,7 +9,7 @@ export default function Navbar({ name = "User" }) {
             <Link className="navbar-brand fw-semibold" to="/">BrokerX</Link>
 
             <div className="d-flex gap-3">
-                <Link className="nav-link" to="/home">Home</Link>
+                <Link className="nav-link" to="/wallet">Wallet</Link>
                 <Link className="nav-link" to="/market">Market</Link>
                 <Link className="nav-link" to="/orders">Orders</Link>
                 <Link className="nav-link" to="/portfolio">Portfolio</Link>

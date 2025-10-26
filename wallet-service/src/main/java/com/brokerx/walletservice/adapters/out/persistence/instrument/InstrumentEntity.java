@@ -1,6 +1,6 @@
-package com.brokerx.orderservice.adapters.out.persistence;
+package com.brokerx.walletservice.adapters.out.persistence.instrument;
 
-import com.brokerx.orderservice.domain.Instrument;
+import com.brokerx.walletservice.domain.Instrument;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -10,7 +10,6 @@ import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.UUID;
 
 @Entity
 @Table(name = "instruments")

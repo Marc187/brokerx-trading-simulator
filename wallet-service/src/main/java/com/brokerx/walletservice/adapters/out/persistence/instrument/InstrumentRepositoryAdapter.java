@@ -1,7 +1,7 @@
-package com.brokerx.orderservice.adapters.out.persistence;
+package com.brokerx.walletservice.adapters.out.persistence.instrument;
 
-import com.brokerx.orderservice.domain.Instrument;
-import com.brokerx.orderservice.ports.out.InstrumentRepository;
+import com.brokerx.walletservice.domain.Instrument;
+import com.brokerx.walletservice.ports.out.InstrumentRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

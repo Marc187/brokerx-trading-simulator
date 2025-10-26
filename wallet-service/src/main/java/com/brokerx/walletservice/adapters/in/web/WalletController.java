@@ -24,13 +24,14 @@ public class WalletController {
         this.walletService = walletService;
     }
 
-    @PostMapping("/")
-    public ResponseEntity<?> createWallet(@RequestParam UUID accountId) {
+    @PostMapping("/wallets/{accountId}")
+    public ResponseEntity<?> createWallet(@PathVariable UUID accountId) {
         Wallet wallet = walletService.createWallet(accountId);
+
         return ResponseEntity.ok(wallet);
     }
 
-    @GetMapping("/me")
+    @GetMapping("/wallets/me")
     public ResponseEntity<?> getMyWallet(@AuthenticationPrincipal Jwt jwt) {
         UUID accountId = UUID.fromString(jwt.getSubject());
 
@@ -39,19 +40,22 @@ public class WalletController {
         return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
     }
 
-    @GetMapping("/{accountId}")
+    @GetMapping("/wallets/{accountId}")
     public ResponseEntity<?> getWalletByAccountId(@PathVariable UUID accountId) {
         Wallet wallet = walletService.getWalletByAccountId(accountId);
+
         return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
     }
 
-    @PostMapping("/deposit")
+    @PostMapping("/wallets/deposit")
     public ResponseEntity<?> deposit(
             @Valid @RequestBody DepositForm req,
             @AuthenticationPrincipal Jwt jwt
     ) {
         UUID accountId = UUID.fromString(jwt.getSubject());
+
         BigDecimal newBalance = walletService.deposit(new DepositFundsCommand(accountId, req.amount()));
+
         return ResponseEntity.ok(new DepositResponse(newBalance));
     }
 }

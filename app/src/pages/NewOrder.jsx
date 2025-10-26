@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 
 export default function NewOrder() {
-    const navigate = useNavigate();
     const { token } = useAuth();
 
     const [loading, setLoading] = useState(true);
@@ -26,7 +25,7 @@ export default function NewOrder() {
         const fetchInstruments = async () => {
             try {
                 setLoading(true);
-                const res = await fetch(`${API_URL}/orders/instruments`, {
+                const res = await fetch(`${API_URL}/instruments`, {
                     headers: {
                         "Authorization": `Bearer ${token}`,
                         "Content-Type": "application/json",
@@ -130,8 +129,8 @@ export default function NewOrder() {
                         <h3 className="card-title text-success mb-3">Order Successful!</h3>
                         <p className="lead">Your order has been placed.</p>
                         <div className="mt-4 d-flex justify-content-center gap-3">
-                            <Link to="/home" className="btn btn-outline-primary">
-                                Return to Home
+                            <Link to="/orders" className="btn btn-outline-primary">
+                                Return to Orders
                             </Link>
                             <button className="btn btn-primary" onClick={() => setSuccess(false)}>
                                 Make Another Order

@@ -3,7 +3,7 @@ import { API_URL } from "@/config";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-export default function Home() {
+export default function Wallet() {
     const { user, token } = useAuth();
     const [wallet, setWallet] = useState();
     const [error, setError] = useState("");

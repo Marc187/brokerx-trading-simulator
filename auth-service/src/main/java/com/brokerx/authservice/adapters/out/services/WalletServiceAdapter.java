@@ -26,7 +26,7 @@ public class WalletServiceAdapter implements WalletServicePort {
         String token = tokenProvider.issue("auth-service", Map.of());
 
         webClient.post()
-                .uri(uriBuilder -> uriBuilder.path("/wallets").queryParam("accountId", accountId).build())
+                .uri(uriBuilder -> uriBuilder.path("/wallets/{accountId}").build(accountId))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .retrieve()

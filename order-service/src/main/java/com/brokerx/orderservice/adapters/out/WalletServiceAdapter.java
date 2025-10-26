@@ -1,7 +1,8 @@
 package com.brokerx.orderservice.adapters.out;
 
+import com.brokerx.orderservice.ports.in.dto.InstrumentDTO;
+import com.brokerx.orderservice.ports.in.dto.PositionDTO;
 import com.brokerx.orderservice.ports.out.WalletServicePort;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,11 +21,9 @@ public class WalletServiceAdapter implements WalletServicePort {
 
     private final WebClient webClient;
 
-    public WalletServiceAdapter(
-            @Value("${app.api-gateway-url}") String apiGatewayUrl,
-            WebClient.Builder builder) {
-        this.webClient = builder
-                .baseUrl(apiGatewayUrl)
+    public WalletServiceAdapter() {
+        this.webClient = WebClient.builder()
+                .baseUrl("http://api-gateway:8080/api/v1/")
                 .filter(bearerFromSecurityContext())
                 .build();
     }
@@ -54,24 +53,34 @@ public class WalletServiceAdapter implements WalletServicePort {
     }
 
     @Override
-    public void ensureWallet(UUID accountId) {
-        webClient.post()
-                .uri(uri -> uri.path("/wallet/{id}").build(accountId))
-                .retrieve()
-                .toBodilessEntity()
-                .block();
-    }
-
-    @Override
     public BigDecimal getBalance(UUID accountId) {
         return webClient.get()
-                .uri(uri -> uri.path("/wallet/{id}").build(accountId))
+                .uri(uri -> uri.path("/wallets/{accountId}").build(accountId))
                 .retrieve()
                 .bodyToMono(BalanceResponse.class)
                 .map(BalanceResponse::balance)
                 .block();
     }
 
+    @Override
+    public InstrumentDTO getInstrumentBySymbol(String symbol) {
+        return webClient.get()
+                .uri(uri -> uri.path("/instruments/{symbol}").build(symbol))
+                .retrieve()
+                .bodyToMono(InstrumentDTO.class)
+                .block();
+    }
+
+    @Override
+    public PositionDTO getPosition(UUID accountId, String instrumentSymbol) {
+        return webClient.get()
+                .uri(uri -> uri.path("/positions/{accountId}/{instrumentSymbol}").build(accountId, instrumentSymbol))
+                .retrieve()
+                .bodyToMono(PositionDTO.class)
+                .block();
+    }
+
     // DTO
-    record BalanceResponse(UUID id, BigDecimal balance) { }
+    record BalanceResponse(UUID id, BigDecimal balance) {
+    }
 }

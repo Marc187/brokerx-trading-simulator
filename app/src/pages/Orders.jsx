@@ -20,6 +20,7 @@ export default function Orders() {
                 });
                 if (!res.ok) throw new Error("Failed to fetch wallet");
                 const data = await res.json();
+                console.log(data)
                 setOrders(data);
             } catch (err) {
                 setError(err.message);

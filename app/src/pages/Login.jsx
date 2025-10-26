@@ -17,7 +17,7 @@ export default function Login() {
 
     try {
       await login(email, password);
-      navigate("/home", { replace: true });
+      navigate("/wallet", { replace: true });
     } catch (ex) {
       setErr(ex.message || "Login failed");
     } finally {

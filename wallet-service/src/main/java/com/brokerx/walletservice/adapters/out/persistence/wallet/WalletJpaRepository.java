@@ -1,4 +1,4 @@
-package com.brokerx.walletservice.adapters.out.persistence;
+package com.brokerx.walletservice.adapters.out.persistence.wallet;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

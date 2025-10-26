@@ -50,8 +50,8 @@ export default function Deposit() {
                         <h3 className="card-title text-success mb-3">Deposit Successful!</h3>
                         <p className="lead">Your new balance is <strong>${newBalance}</strong></p>
                         <div className="mt-4 d-flex justify-content-center gap-3">
-                            <Link to="/home" className="btn btn-outline-primary">
-                                Return to Home
+                            <Link to="/wallet" className="btn btn-outline-primary">
+                                Return to wallet
                             </Link>
                             <button className="btn btn-primary" onClick={() => setSuccess(false)}>
                                 Make Another Deposit

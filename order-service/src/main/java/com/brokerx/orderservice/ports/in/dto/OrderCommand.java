@@ -8,8 +8,8 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 public record OrderCommand (
-        UUID clientOrderId,
         UUID accountId,
+        UUID clientOrderId,
         String symbol,
         Side side,
         OrderType orderType,

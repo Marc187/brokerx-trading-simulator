@@ -1,40 +1,46 @@
 package com.brokerx.orderservice.adapters.out;
 
-import com.brokerx.orderservice.domain.Instrument;
 import com.brokerx.orderservice.domain.OrderType;
 import com.brokerx.orderservice.domain.Side;
 import com.brokerx.orderservice.ports.in.PreTradeChecks;
+import com.brokerx.orderservice.ports.in.dto.InstrumentDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
-import com.brokerx.orderservice.ports.out.InstrumentRepository;
+import com.brokerx.orderservice.ports.in.dto.PositionDTO;
 import com.brokerx.orderservice.ports.out.WalletServicePort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.RoundingMode;
 
 @Component
 public class PreTradeChecksAdapter implements PreTradeChecks {
 
-    private final InstrumentRepository instrumentRepository;
     private final WalletServicePort walletService;
 
-    public PreTradeChecksAdapter(InstrumentRepository instrumentRepository, WalletServicePort walletService) {
-        this.instrumentRepository = instrumentRepository;
+    public PreTradeChecksAdapter(WalletServicePort walletService) {
         this.walletService = walletService;
     }
 
     public void assertValid(OrderCommand orderCommand) {
         if (orderCommand.quantity() <= 0) fail("Quantity must be greater than zero.");
 
-        Instrument instrument = instrumentRepository.findBySymbol(orderCommand.symbol())
-                .orElseThrow(() -> new IllegalArgumentException("Instrument not found: " + orderCommand.symbol()));
+        InstrumentDTO instrument;
+        try {
+            instrument = walletService.getInstrumentBySymbol(orderCommand.symbol());
+        } catch (WebClientResponseException e) {
+            fail("Instrument service error.");
+            return;
+        }
 
         if (orderCommand.orderType() == OrderType.LIMIT) {
             if (orderCommand.limitPrice() == null) fail("Limit price is required.");
-            if (!tickOk(orderCommand.limitPrice(), instrument.getTickSize())) fail("Limit price must match tick size.");
+            if (!tickOk(orderCommand.limitPrice(), instrument.tickSize())) fail("Limit price must match tick size.");
 
-            BigDecimal basePrice = instrument.getPrice();
-            BigDecimal bandPercentage = instrument.getBandPercent().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            BigDecimal basePrice = instrument.price();
+            BigDecimal bandPercentage = instrument.bandPercent().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
             BigDecimal minPrice = basePrice.subtract(basePrice.multiply(bandPercentage));
             BigDecimal maxPrice = basePrice.add(basePrice.multiply(bandPercentage));
@@ -48,12 +54,33 @@ public class PreTradeChecksAdapter implements PreTradeChecks {
         }
 
         if (orderCommand.side() == Side.BUY) {
-            BigDecimal price = (orderCommand.orderType() == OrderType.LIMIT) ? orderCommand.limitPrice() : instrument.getPrice();
+            BigDecimal price = (orderCommand.orderType() == OrderType.LIMIT) ? orderCommand.limitPrice() : instrument.price();
             BigDecimal total = price.multiply(BigDecimal.valueOf(orderCommand.quantity()));
 
-            if (walletService.getBalance(orderCommand.accountId()).compareTo(total) < 0) fail("Insufficient funds.");
+            BigDecimal balance;
+            try {
+                balance = walletService.getBalance(orderCommand.accountId());
+            } catch (WebClientResponseException e) {
+                fail("Wallet service error.");
+                return;
+            }
+
+            if (balance.compareTo(total) < 0) fail("Insufficient funds.");
         } else {
-            if (!positionQ.canSell(orderCommand.accountId(), orderCommand.symbol(), orderCommand.quantity())) fail("SHORT_SELL_FORBIDDEN");
+            PositionDTO position;
+            try {
+                position = walletService.getPosition(orderCommand.accountId(),  orderCommand.symbol());
+            } catch (WebClientResponseException e) {
+                if (e.getStatusCode() == HttpStatus.NOT_FOUND) {
+                    fail("Not enough shares to sell.");
+                    return;
+                }
+
+                fail("Position service error.");
+                return;
+            }
+
+            if (!(position.quantity().compareTo(BigInteger.valueOf(orderCommand.quantity())) >= 0)) fail("Not enough shares to sell. Current Shares for " + orderCommand.symbol() + ": " + position.quantity());
         }
     }
 

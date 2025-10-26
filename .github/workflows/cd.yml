@@ -34,7 +34,7 @@ jobs:
           # ----- DB env (optional overrides; your compose has safe defaults) -----
           DB_NAME=brokerx
           DB_USER=brokerx
-          DB_PASS=${{ secrets.DB_PASS || 'brokerx' }}
+          DB_PASS=${{ secrets.DB_PASS }}
           EOF
           echo "Generated .env for docker compose"
 
@@ -50,5 +50,5 @@ jobs:
           docker compose ps
 
       # Keep the VM clean
-      - name: Prune old images (safe)
+      - name: Prune old images
         run: docker image prune -f
