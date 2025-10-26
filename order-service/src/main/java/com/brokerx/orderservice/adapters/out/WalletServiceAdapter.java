@@ -56,7 +56,7 @@ public class WalletServiceAdapter implements WalletServicePort {
     @Override
     public void ensureWallet(UUID accountId) {
         webClient.post()
-                .uri(uri -> uri.path("/wallet/accounts/{id}/ensure").build(accountId))
+                .uri(uri -> uri.path("/wallet/{id}").build(accountId))
                 .retrieve()
                 .toBodilessEntity()
                 .block();
@@ -65,7 +65,7 @@ public class WalletServiceAdapter implements WalletServicePort {
     @Override
     public BigDecimal getBalance(UUID accountId) {
         return webClient.get()
-                .uri(uri -> uri.path("/wallet/accounts/{id}/balance").build(accountId))
+                .uri(uri -> uri.path("/wallet/{id}").build(accountId))
                 .retrieve()
                 .bodyToMono(BalanceResponse.class)
                 .map(BalanceResponse::balance)
@@ -73,5 +73,5 @@ public class WalletServiceAdapter implements WalletServicePort {
     }
 
     // DTO
-    record BalanceResponse(BigDecimal balance) { }
+    record BalanceResponse(UUID id, BigDecimal balance) { }
 }

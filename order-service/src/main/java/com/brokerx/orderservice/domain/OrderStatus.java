@@ -5,6 +5,7 @@ public enum OrderStatus {
     NEW,
     ACK,
     REJECTED,
+    WORKING,
     FILLED,
     CANCELED
 }

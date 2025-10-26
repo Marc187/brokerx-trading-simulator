@@ -1,22 +1,9 @@
--- instrument
-CREATE TABLE instruments
-(
-    symbol       VARCHAR(16)    NOT NULL PRIMARY KEY,
-    name         VARCHAR(64)    NOT NULL,
-    price        NUMERIC(18, 2) NOT NULL CHECK (price >= 0),
-    tick_size    NUMERIC(10, 4) NOT NULL DEFAULT 0.01 CHECK (tick_size > 0),
-    band_percent NUMERIC(5, 2)  NOT NULL DEFAULT 10.00 CHECK (band_percent > 0),
-    active       BOOLEAN        NOT NULL DEFAULT TRUE,
-    created_at   TIMESTAMPTZ    NOT NULL DEFAULT now()
-);
-
-
 CREATE TABLE orders
 (
     id              UUID PRIMARY KEY,
     client_order_id UUID        NOT NULL,
     account_id      UUID        NOT NULL,
-    symbol          VARCHAR(16) NOT NULL REFERENCES instruments (symbol),
+    symbol          VARCHAR(16) NOT NULL,
     side            VARCHAR(8)  NOT NULL,
     type            VARCHAR(8)  NOT NULL,
     tif             VARCHAR(8)  NOT NULL,
@@ -34,14 +21,6 @@ CREATE TABLE orders
 
 CREATE INDEX idx_orders_account ON orders (account_id, created_at DESC);
 CREATE INDEX idx_orders_instrument ON orders (symbol, created_at DESC);
-
-
-INSERT INTO instruments (symbol, name, price, tick_size, band_percent, active)
-VALUES ('AAPL', 'Apple Inc.', 175.00, 0.01, 10.00, TRUE),
-       ('TSLA', 'Tesla, Inc.', 240.00, 0.01, 10.00, TRUE),
-       ('MSFT', 'Microsoft Corporation', 410.00, 0.01, 10.00, TRUE),
-       ('GOOGL', 'Alphabet Inc. Class A', 145.00, 0.01, 10.00, TRUE),
-       ('AMZN', 'Amazon.com, Inc.', 135.00, 0.01, 10.00, TRUE) ON CONFLICT (symbol) DO NOTHING;
 
 INSERT INTO orders (id, client_order_id, account_id, symbol, side, type, tif, quantity, limit_price, status)
 VALUES ('aaaaaaa1-aaaa-aaaa-aaaa-aaaaaaaaaaa1', 'bbbbbbb1-bbbb-bbbb-bbbb-bbbbbbbbbbb1',
