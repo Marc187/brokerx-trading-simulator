@@ -22,12 +22,13 @@ public class Order {
     Side side;
     OrderType type;
     TIF tif;
-    long quantity;
+    long initialQuantity;
+    long remainingQuantity;
     BigDecimal limitPrice;
     OrderStatus status;
     Instant createdAt;
 
-    public static Order create(UUID clientOrderId, UUID accountId, String symbol, Side side, OrderType type, TIF tif, long quantity, BigDecimal limitPrice) {
+    public static Order create(UUID clientOrderId, UUID accountId, String symbol, Side side, OrderType type, TIF tif, long initialQuantity, BigDecimal limitPrice) {
         return new Order(
                 UUID.randomUUID(),
                 clientOrderId,
@@ -36,7 +37,8 @@ public class Order {
                 side,
                 type,
                 tif,
-                quantity,
+                initialQuantity,
+                initialQuantity,
                 limitPrice,
                 OrderStatus.NEW,
                 Instant.now()

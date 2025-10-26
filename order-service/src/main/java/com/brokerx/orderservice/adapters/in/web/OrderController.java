@@ -1,6 +1,8 @@
 package com.brokerx.orderservice.adapters.in.web;
 
+import com.brokerx.orderservice.adapters.in.web.forms.ExecutionReportRequest;
 import com.brokerx.orderservice.adapters.in.web.forms.OrderForm;
+import com.brokerx.orderservice.adapters.in.web.forms.StatusUpdateRequest;
 import com.brokerx.orderservice.ports.in.OrderUseCase;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.OrderDTO;
@@ -10,9 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
@@ -57,4 +57,20 @@ public class OrderController {
         return ResponseEntity.ok(orderResponse);
     }
 
+
+    @PatchMapping("/{orderId}/status")
+    public ResponseEntity<?> updateStatus(@PathVariable UUID orderId,
+                                          @RequestBody StatusUpdateRequest request) {
+        orderService.updateOrderStatus(orderId, request.status());
+
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/orders/{orderId}/execution-reports")
+    public ResponseEntity<Void> recordExecution(
+            @PathVariable UUID orderId,
+            @Valid @RequestBody ExecutionReportRequest req) {
+        orderService.recordExecutionReport(orderId, req);
+        return ResponseEntity.ok().build();
+    }
 }

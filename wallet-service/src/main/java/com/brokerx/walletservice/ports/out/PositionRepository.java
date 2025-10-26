@@ -8,8 +8,9 @@ import java.util.UUID;
 
 public interface PositionRepository {
 
-    List<Position> getPositionsByAccountId(UUID accountId);
+    List<Position> findPositionsByAccountId(UUID accountId);
 
-    Optional<Position> getPositionByAccountIdAndSymbol(UUID accountId, String symbol);
+    Optional<Position> findPositionByAccountIdAndSymbol(UUID accountId, String symbol);
 
+    Position save(Position position);
 }

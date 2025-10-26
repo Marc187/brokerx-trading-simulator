@@ -25,6 +25,11 @@ public class OrderRepositoryAdapter implements OrderRepository {
     }
 
     @Override
+    public Optional<Order> findById(UUID orderId) {
+        return jpa.findById(orderId).map(OrderEntity::toDomain);
+    }
+
+    @Override
     public List<Order> findByAccountId(UUID accountId) {
         return jpa.findAllByAccountId(accountId)
                 .stream()

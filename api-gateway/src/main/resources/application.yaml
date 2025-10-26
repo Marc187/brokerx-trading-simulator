@@ -10,6 +10,7 @@ spring:
       server:
         webflux:
           routes:
+            # AUTH SERVICE
             - id: auth-service
               uri: http://auth-service:8081
               predicates:
@@ -17,6 +18,8 @@ spring:
               filters:
                 - StripPrefix=3
                 - AddRequestHeader=X-From, gateway
+
+            # WALLET/PORTFOLIO SERVICE
             - id: wallet-service
               uri: http://wallet-service:8082
               predicates:
@@ -24,6 +27,8 @@ spring:
               filters:
                 - StripPrefix=2
                 - AddRequestHeader=X-From, gateway # TODO Try move filters to default-filters
+
+            # ORDER SERVICE
             - id: order-service
               uri: http://order-service:8083
               predicates:
@@ -31,6 +36,15 @@ spring:
               filters:
                - StripPrefix=3
                - AddRequestHeader=X-From, gateway
+
+            # AUTH SERVICE
+            - id: matching-service
+              uri: http://matching-service:8084
+              predicates:
+                - Path=/api/v1/matching/**
+              filters:
+                - StripPrefix=3
+                - AddRequestHeader=X-From, gateway
           default-filters:
             - RemoveResponseHeader=Server
 

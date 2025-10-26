@@ -1,5 +1,7 @@
 package com.brokerx.orderservice.ports.in;
 
+import com.brokerx.orderservice.adapters.in.web.forms.ExecutionReportRequest;
+import com.brokerx.orderservice.domain.OrderStatus;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.OrderDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderResponse;
@@ -13,4 +15,7 @@ public interface OrderUseCase {
 
     List<OrderDTO> getOrdersForAccountId(UUID accountId);
 
+    void updateOrderStatus(UUID orderId, OrderStatus newStatus);
+
+    void recordExecutionReport(UUID orderId, ExecutionReportRequest report);
 }

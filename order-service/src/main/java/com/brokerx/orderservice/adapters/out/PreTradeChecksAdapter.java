@@ -6,7 +6,7 @@ import com.brokerx.orderservice.ports.in.PreTradeChecks;
 import com.brokerx.orderservice.ports.in.dto.InstrumentDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.PositionDTO;
-import com.brokerx.orderservice.ports.out.WalletServicePort;
+import com.brokerx.orderservice.ports.out.WalletService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
@@ -18,9 +18,9 @@ import java.math.RoundingMode;
 @Component
 public class PreTradeChecksAdapter implements PreTradeChecks {
 
-    private final WalletServicePort walletService;
+    private final WalletService walletService;
 
-    public PreTradeChecksAdapter(WalletServicePort walletService) {
+    public PreTradeChecksAdapter(WalletService walletService) {
         this.walletService = walletService;
     }
 

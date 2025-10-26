@@ -66,7 +66,8 @@ export default function Orders() {
                                     <th>Side</th>
                                     <th>Type</th>
                                     <th>TIF</th>
-                                    <th>Quantity</th>
+                                    <th>Initial Quantity</th>
+                                    <th>Remaining Quantity</th>
                                     <th>Limit Price</th>
                                     <th>Status</th>
                                     <th>Created At</th>
@@ -87,7 +88,8 @@ export default function Orders() {
                                             </td>
                                             <td>{o.type}</td>
                                             <td>{o.tif}</td>
-                                            <td>{o.quantity}</td>
+                                            <td>{o.initialQuantity}</td>
+                                            <td>{o.remainingQuantity}</td>
                                             <td>
                                                 {o.limitPrice ? `$${o.limitPrice.toFixed(2)}` : "—"}
                                             </td>

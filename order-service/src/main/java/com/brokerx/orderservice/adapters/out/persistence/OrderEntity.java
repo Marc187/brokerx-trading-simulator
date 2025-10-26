@@ -49,8 +49,11 @@ public class OrderEntity {
     @Column(name = "tif", length = 8, nullable = false)
     private TIF tif;
 
-    @Column(nullable = false)
-    private long quantity;
+    @Column(name = "initial_quantity", nullable = false)
+    private long initialQuantity;
+
+    @Column(name = "remaining_quantity", nullable = false)
+    private long remainingQuantity;
 
     @Column(name = "limit_price", precision = 18, scale = 2)
     private BigDecimal limitPrice;
@@ -72,7 +75,8 @@ public class OrderEntity {
                 side,
                 type,
                 tif,
-                quantity,
+                initialQuantity,
+                remainingQuantity,
                 limitPrice,
                 status,
                 createdAt
@@ -88,7 +92,8 @@ public class OrderEntity {
         entity.setSide(order.getSide());
         entity.setType(order.getType());
         entity.setTif(order.getTif());
-        entity.setQuantity(order.getQuantity());
+        entity.setInitialQuantity(order.getInitialQuantity());
+        entity.setRemainingQuantity(order.getRemainingQuantity());
         entity.setLimitPrice(order.getLimitPrice());
         entity.setStatus(order.getStatus());
         entity.setCreatedAt(order.getCreatedAt());

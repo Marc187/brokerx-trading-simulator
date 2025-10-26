@@ -6,7 +6,7 @@ import com.brokerx.orderservice.ports.in.dto.PositionDTO;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-public interface WalletServicePort {
+public interface WalletService {
 
     BigDecimal getBalance(UUID accountId);
 

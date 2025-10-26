@@ -1,5 +1,6 @@
 package com.brokerx.walletservice.ports.in;
 
+import com.brokerx.walletservice.adapters.in.web.forms.ApplyFillForm;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
 
@@ -12,4 +13,6 @@ public interface WalletUseCase {
     Wallet getWalletByAccountId(UUID accountId);
 
     Wallet createWallet(UUID accountId);
+
+    void applyFill(ApplyFillForm form);
 }

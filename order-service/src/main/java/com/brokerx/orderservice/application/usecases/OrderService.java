@@ -1,5 +1,6 @@
 package com.brokerx.orderservice.application.usecases;
 
+import com.brokerx.orderservice.adapters.in.web.forms.ExecutionReportRequest;
 import com.brokerx.orderservice.domain.Order;
 import com.brokerx.orderservice.domain.OrderStatus;
 import com.brokerx.orderservice.ports.in.OrderUseCase;
@@ -7,6 +8,7 @@ import com.brokerx.orderservice.ports.in.PreTradeChecks;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.OrderDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderResponse;
+import com.brokerx.orderservice.ports.out.MatchingService;
 import com.brokerx.orderservice.ports.out.OrderRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,12 +22,12 @@ public class OrderService implements OrderUseCase {
 
     private final OrderRepository orderRepository;
     private final PreTradeChecks preTradeChecks;
-//    private final MatchingEngine matching;
+    private final MatchingService matchingService;
 
-    public OrderService(OrderRepository orderRepository, PreTradeChecks preTradeChecks) {
+    public OrderService(OrderRepository orderRepository, PreTradeChecks preTradeChecks, MatchingService matchingService) {
         this.orderRepository = orderRepository;
         this.preTradeChecks = preTradeChecks;
-//        this.matching = matching;
+        this.matchingService = matchingService;
     }
 
     @Transactional
@@ -56,11 +58,9 @@ public class OrderService implements OrderUseCase {
             order.setStatus(OrderStatus.ACK);
             order = orderRepository.save(order);
 
-            // TODO: enqueue to matching engine asynchronously
-            // matching.enqueue(order);
+            matchingService.enqueueForMatching(order);
 
             return new OrderResponse(order.getId(), order.getStatus(), null);
-
         } catch (RuntimeException ex) {
             order.setStatus(OrderStatus.REJECTED);
             order = orderRepository.save(order);
@@ -75,5 +75,32 @@ public class OrderService implements OrderUseCase {
         return orders.stream()
                 .map(OrderDTO::fromDomain)
                 .toList();
+    }
+
+    @Transactional
+    @Override
+    public void updateOrderStatus(UUID orderId, OrderStatus newStatus) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
+
+        OrderStatus oldStatus = order.getStatus();
+
+        if (oldStatus == newStatus) {
+            return;
+        }
+
+        order.setStatus(newStatus);
+        orderRepository.save(order);
+    }
+
+    @Transactional
+    @Override
+    public void recordExecutionReport(UUID orderId, ExecutionReportRequest report) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
+
+        order.setStatus(report.newStatus());
+        order.setRemainingQuantity(report.remainingQuantity());
+        orderRepository.save(order);
     }
 }

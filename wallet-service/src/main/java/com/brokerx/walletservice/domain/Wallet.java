@@ -1,18 +1,20 @@
 package com.brokerx.walletservice.domain;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
 @Getter
+@Setter
 public class Wallet {
 
-    private final UUID id;
-    private final UUID accountId;
-    private final BigDecimal balance;
-    private final Instant createdAt;
+    private UUID id;
+    private UUID accountId;
+    private BigDecimal balance;
+    private Instant createdAt;
 
     public Wallet(UUID id, UUID accountId, BigDecimal balance, Instant createdAt) {
         this.id = id;
@@ -25,10 +27,23 @@ public class Wallet {
         return new Wallet(UUID.randomUUID(), accountId, BigDecimal.ZERO, Instant.now());
     }
 
-    public Wallet deposit(BigDecimal amount) {
+    public void deposit(BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Deposit amount must be positive");
         }
-        return new Wallet(id, accountId, balance.add(amount), createdAt);
+
+        balance = balance.add(amount);
+    }
+
+    public void withdraw(BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Withdraw amount must be positive");
+        }
+
+        if (balance.compareTo(amount) < 0) {
+            throw new IllegalStateException("Insufficient balance for withdrawal");
+        }
+
+        balance = balance.subtract(amount);
     }
 }

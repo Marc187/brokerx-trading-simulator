@@ -1,10 +1,13 @@
 package com.brokerx.walletservice.application.usecases;
 
 import ch.qos.logback.classic.Logger;
+import com.brokerx.walletservice.adapters.in.web.forms.ApplyFillForm;
+import com.brokerx.walletservice.domain.Position;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.WalletUseCase;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
 import com.brokerx.walletservice.ports.out.PaymentGateway;
+import com.brokerx.walletservice.ports.out.PositionRepository;
 import com.brokerx.walletservice.ports.out.WalletRepository;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,6 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -22,10 +28,12 @@ public class WalletService implements WalletUseCase {
     private static final BigDecimal MAX = new BigDecimal("100000.00");
 
     private final WalletRepository walletRepository;
+    private final PositionRepository positionRepository;
     private final PaymentGateway paymentGateway;
 
-    public WalletService(WalletRepository walletRepository, PaymentGateway paymentGateway) {
+    public WalletService(WalletRepository walletRepository, PositionRepository positionRepository, PaymentGateway paymentGateway) {
         this.walletRepository = walletRepository;
+        this.positionRepository = positionRepository;
         this.paymentGateway = paymentGateway;
     }
 
@@ -44,8 +52,8 @@ public class WalletService implements WalletUseCase {
 
         Wallet wallet = ensureWallet(cmd.accountId());
 
-        Wallet newWallet = wallet.deposit(cmd.amount());
-        walletRepository.save(newWallet);
+        wallet.deposit(cmd.amount());
+        Wallet newWallet = walletRepository.save(wallet);
 
         return newWallet.getBalance();
     }
@@ -86,5 +94,53 @@ public class WalletService implements WalletUseCase {
                                 .orElseThrow(() -> new IllegalStateException("Failed to ensure wallet for account " + accountId));
                     }
                 });
+    }
+
+    @Override
+    @Transactional
+    public void applyFill(ApplyFillForm form) {
+        UUID buyerId  = form.buyerAccountId();
+        UUID sellerId = form.sellerAccountId();
+        String symbol = form.symbol();
+        long quantity    = form.quantity();
+        BigDecimal price = form.price();
+
+        // Ajust wallet funds
+        BigDecimal total = price.multiply(BigDecimal.valueOf(quantity));
+        Wallet buyerWallet  = ensureWallet(buyerId);
+        Wallet sellerWallet = ensureWallet(sellerId);
+
+        buyerWallet.withdraw(total);
+        sellerWallet.deposit(total);
+        walletRepository.save(buyerWallet);
+        walletRepository.save(sellerWallet);
+
+        // Ajust positions
+        Instant now = Instant.now();
+        Position sellerPosition = positionRepository.findPositionByAccountIdAndSymbol(sellerId, symbol).orElseThrow(() -> new IllegalStateException("Seller has no position for symbol " + symbol));
+
+        Optional<Position> buyerPosOpt = positionRepository.findPositionByAccountIdAndSymbol(buyerId, symbol);
+        Position buyerPosition = buyerPosOpt.orElseGet(() ->
+                Position.builder()
+                        .accountId(buyerId)
+                        .symbol(symbol)
+                        .quantity(BigInteger.ZERO)
+                        .updatedAt(now)
+                        .build()
+        );
+
+        BigInteger buyerNewQuantity = buyerPosition.getQuantity().add(BigInteger.valueOf(quantity));
+        buyerPosition.setQuantity(buyerNewQuantity);
+        buyerPosition.setUpdatedAt(now);
+        positionRepository.save(buyerPosition);
+
+        BigInteger sellerNewQuantity = sellerPosition.getQuantity().subtract(BigInteger.valueOf(quantity));
+        if (sellerNewQuantity.compareTo(BigInteger.ZERO) < 0) {
+            throw new IllegalStateException("Seller has no position for symbol " + symbol);
+        }
+
+        sellerPosition.setQuantity(sellerNewQuantity);
+        sellerPosition.setUpdatedAt(now);
+        positionRepository.save(sellerPosition);
     }
 }

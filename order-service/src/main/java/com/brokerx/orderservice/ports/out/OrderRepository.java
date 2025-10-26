@@ -10,6 +10,8 @@ public interface OrderRepository {
 
     Optional<Order> findByAccountIdAndClientOrderId(UUID accountId, UUID clientOrderId);
 
+    Optional<Order> findById(UUID orderId);
+
     List<Order> findByAccountId(UUID accountId);
 
     Order save(Order o);

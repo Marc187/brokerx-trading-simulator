@@ -1,5 +1,6 @@
 package com.brokerx.walletservice.adapters.in.web;
 
+import com.brokerx.walletservice.adapters.in.web.forms.ApplyFillForm;
 import com.brokerx.walletservice.adapters.in.web.forms.DepositForm;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.WalletUseCase;
@@ -57,5 +58,10 @@ public class WalletController {
         BigDecimal newBalance = walletService.deposit(new DepositFundsCommand(accountId, req.amount()));
 
         return ResponseEntity.ok(new DepositResponse(newBalance));
+    }
+
+    @PostMapping("/wallets/fill")
+    public void settle(@RequestBody ApplyFillForm fillForm) {
+        walletService.applyFill(fillForm);
     }
 }

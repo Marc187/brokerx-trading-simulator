@@ -20,11 +20,11 @@ public class PositionService implements PositionUseCase {
 
     @Override
     public List<Position> getPositions(UUID accountId) {
-        return positionRepository.getPositionsByAccountId(accountId);
+        return positionRepository.findPositionsByAccountId(accountId);
     }
 
     @Override
     public Optional<Position> getPosition(UUID accountId, String symbol) {
-        return positionRepository.getPositionByAccountIdAndSymbol(accountId, symbol);
+        return positionRepository.findPositionByAccountIdAndSymbol(accountId, symbol);
     }
 }

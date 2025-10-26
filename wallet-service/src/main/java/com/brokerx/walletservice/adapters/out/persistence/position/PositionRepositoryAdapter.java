@@ -19,7 +19,7 @@ public class PositionRepositoryAdapter implements PositionRepository {
     }
 
     @Override
-    public List<Position> getPositionsByAccountId(UUID accountId) {
+    public List<Position> findPositionsByAccountId(UUID accountId) {
         return jpa.findAllByAccountId(accountId)
                 .stream()
                 .map(PositionEntity::toDomain)
@@ -27,7 +27,12 @@ public class PositionRepositoryAdapter implements PositionRepository {
     }
 
     @Override
-    public Optional<Position> getPositionByAccountIdAndSymbol(UUID accountId, String symbol) {
+    public Optional<Position> findPositionByAccountIdAndSymbol(UUID accountId, String symbol) {
         return Optional.ofNullable(jpa.findByAccountIdAndSymbol(accountId, symbol).toDomain());
+    }
+
+    @Override
+    public Position save(Position position) {
+        return jpa.save(PositionEntity.fromDomain(position)).toDomain();
     }
 }

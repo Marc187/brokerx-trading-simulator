@@ -15,7 +15,8 @@ public record OrderDTO(
         Side side,
         OrderType type,
         TIF tif,
-        long quantity,
+        long initialQuantity,
+        long remainingQuantity,
         BigDecimal limitPrice,
         OrderStatus status,
         Instant createdAt
@@ -29,7 +30,8 @@ public record OrderDTO(
                 order.getSide(),
                 order.getType(),
                 order.getTif(),
-                order.getQuantity(),
+                order.getInitialQuantity(),
+                order.getRemainingQuantity(),
                 order.getLimitPrice(),
                 order.getStatus(),
                 order.getCreatedAt()

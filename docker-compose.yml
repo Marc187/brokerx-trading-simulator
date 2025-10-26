@@ -173,7 +173,53 @@ services:
       - internal
       - public # TODO REMOVE
 
+  matching-service:
+    build:
+      context: ./matching-service
+      additional_contexts:
+        shared: .
+    depends_on:
+      matching-db:
+        condition: service_healthy
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL}
+      API_GATEWAY_URL: ${API_GATEWAY_URL}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/matching-db
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - internal
+      - public # TODO REMOVE
+    ports:
+      - "8084:8084" # TODO REMOVE
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  matching-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: matching-db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - matching_db_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432" # TODO REMOVE
+    networks:
+      - internal
+      - public # TODO REMOVE
+
 volumes:
   auth_db_data:
   wallet_db_data:
   order_db_data:
+  matching_db_data:
