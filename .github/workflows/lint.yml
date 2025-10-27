@@ -19,14 +19,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java (Temurin 21) + cache Maven
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
-      - name: Maven lint (Spotless / Checkstyle)
+      - name: Maven lint
         run: |
           mvn -q -B -DskipTests spotless:check || \
           mvn -q -B -DskipTests checkstyle:check

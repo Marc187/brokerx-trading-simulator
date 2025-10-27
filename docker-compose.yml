@@ -1,10 +1,32 @@
+name: log430-brokerx
+
 networks:
   public:
   egress: # for outbound services (gmail)
   internal:
     internal: true
 
+volumes:
+  auth_db_data:
+  wallet_db_data:
+  order_db_data:
+  matching_db_data:
+
 services:
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - frontend
+      - api-gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    networks:
+      - public
+      - internal
+
   frontend:
     build:
       context: ./app
@@ -26,8 +48,8 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET}
       ACCESS_TOKEN: ${ACCESS_TOKEN}
-    ports:
-      - "8080:8080"
+    # ports:
+    #   - "8080:8080"
     networks:
       - public
       - internal
@@ -77,11 +99,11 @@ services:
       retries: 10
     volumes:
       - auth_db_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432" # TODO REMOVE
+    # ports:
+    #   - "5432:5432" # TODO REMOVE
     networks:
       - internal
-      - public # TODO REMOVE
+      # - public # TODO REMOVE
 
   wallet-service:
     build:
@@ -100,9 +122,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      - public # TODO REMOVE
-    ports:
-      - "8082:8082" # TODO REMOVE
+      # - public # TODO REMOVE
+    # ports:
+    #   - "8082:8082" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -122,11 +144,11 @@ services:
       retries: 10
     volumes:
       - wallet_db_data:/var/lib/postgresql/data
-    ports:
-      - "5433:5432" # TODO REMOVE
+    # ports:
+    #   - "5433:5432" # TODO REMOVE
     networks:
       - internal
-      - public # TODO REMOVE
+      # - public # TODO REMOVE
 
   order-service:
     build:
@@ -145,9 +167,9 @@ services:
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      - public # TODO REMOVE
-    ports:
-      - "8083:8083" # TODO REMOVE
+      # - public # TODO REMOVE
+    # ports:
+    #   - "8083:8083" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -167,11 +189,11 @@ services:
       retries: 10
     volumes:
       - order_db_data:/var/lib/postgresql/data
-    ports:
-      - "5434:5432" # TODO REMOVE
+    # ports:
+    #   - "5434:5432" # TODO REMOVE
     networks:
       - internal
-      - public # TODO REMOVE
+      # - public # TODO REMOVE
 
   matching-service:
     build:
@@ -184,15 +206,15 @@ services:
     environment:
       FRONTEND_URL: ${FRONTEND_URL}
       API_GATEWAY_URL: ${API_GATEWAY_URL}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/matching-db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://matching-db:5432/matching-db
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      - public # TODO REMOVE
-    ports:
-      - "8084:8084" # TODO REMOVE
+      # - public # TODO REMOVE
+    # ports:
+    #   - "8084:8084" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -212,14 +234,8 @@ services:
       retries: 10
     volumes:
       - matching_db_data:/var/lib/postgresql/data
-    ports:
-      - "5435:5432" # TODO REMOVE
+    # ports:
+    #   - "5435:5432" # TODO REMOVE
     networks:
       - internal
-      - public # TODO REMOVE
-
-volumes:
-  auth_db_data:
-  wallet_db_data:
-  order_db_data:
-  matching_db_data:
+      # - public # TODO REMOVE
