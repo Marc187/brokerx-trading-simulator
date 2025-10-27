@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: 8080
   error:
     include-message: always
     include-stacktrace: always
@@ -23,11 +23,9 @@ spring:
     locations: classpath:db/migration
 
 management:
-  health:
-    mail:
-      enabled: false
   endpoints:
     web:
+      base-path: /wallets/actuator
       exposure:
         include: "health,info"
 

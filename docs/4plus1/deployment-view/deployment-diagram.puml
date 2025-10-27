@@ -1,0 +1,29 @@
+@startuml
+' BrokerX — Phase 1 (Monolith) — Deployment View
+' UML: Deployment diagram with explicit artifacts
+
+actor "Client Browser" as Browser
+
+node "BrokerX VM\n(Ubuntu Linux, Docker Engine)" as VM {
+  node "Container: brokerx-app (Spring Boot)" as App {
+    artifact "brokerx-1.0.0.jar\n(from pom.xml build)" as AppJar
+  }
+
+  database "Container: postgres (PostgreSQL 16-alpine)" as PG {
+    artifact "Database schema and migrations\n(resources/db/migration/*.sql)" as DB
+  }
+}
+
+cloud "CI/CD: GitHub Actions" as CICD {
+  artifact "Docker Image: brokerx-app:latest" as Pipe
+}
+
+cloud "External SMTP Server (via JavaMailSender)" as SMTP
+
+' Connections
+Browser --> App : HTTP/HTTPS
+App --> PG : Java Database Connectivity
+App --> SMTP : Email notifications
+CICD --> VM : Deploy brokerx-app:latest\n(Docker Compose)
+
+@enduml

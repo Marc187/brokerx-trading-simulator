@@ -40,8 +40,4 @@ public class OrderWorking {
             this.status = OrderStatus.PARTIALLY_FILLED;
         }
     }
-
-    public void cancel() {
-        this.status = OrderStatus.CANCELED;
-    }
 }

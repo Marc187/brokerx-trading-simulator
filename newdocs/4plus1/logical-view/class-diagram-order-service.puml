@@ -1,0 +1,188 @@
+@startuml BrokerX_Class
+title BrokerX Order Service - Class Diagram (Phase 2)
+
+left to right direction
+hide empty members
+skinparam linetype ortho
+skinparam RoundCorner 10
+
+package adapters {
+  package in.web {
+    class OrderController {
+      - orderService: OrderService
+
+      + getAll(jwt: Jwt): ResponseEntity
+      + createOrder(jwt: Jwt, orderForm: OrderForm): ResponseEntity
+      + updateStatus(orderId: UUID, request: StatusUpdateRequest): ResponseEntity
+      + recordExecution(orderId: UUID, req: ExecutionReportRequest): ResponseEntity
+    }
+
+    package forms {
+      class ExecutionReportRequest {}
+      class OrderForm {}
+      class StatusUpdateRequest {}
+    }
+  }
+
+  package out {
+    package persistence {
+      class OrderEntity {
+        + id: UUID
+        + clientOrderId: UUID
+        + accountId: UUID
+        + symbol: String
+        + side: Side
+        + type: OrderType
+        + tif: TIF
+        + initialQuantity: long
+        + remainingQuantity: long
+        + limitPrice: BigDecimal
+        + status: OrderStatus
+        + createdAt: Instant
+
+        + toDomain(): Order
+        + fromDomain(order: Order): OrderEntity
+      }
+
+      interface OrderJpaRepository {
+        + findByAccountIdAndClientOrderId(UUID accountId, UUID clientOrderId): Optional<OrderEntity>
+        + findAllByAccountId(UUID accountId): List<OrderEntity>
+      }
+
+      class OrderRepositoryAdapter {}
+    }
+
+    class MatchingServiceAdapter {}
+    class PreTradeChecksAdapter {}
+    class WalletServiceAdatper {}
+  }
+}
+
+package application {
+  class OrderServiceAdapter {
+    - orderRepository : OrderRepository
+    - preTradeChecks : PreTradeChecks
+    - matchingService : MatchingService
+  }
+}
+
+package config {
+  class HttpClientConfig {
+    + webClient(): WebClient
+    - bearerFromSecurityContext(): ExchangeFilterFunction
+    - currentJwtTokenValue(): String
+  }
+
+  class SecurityConfig {
+    + jwtDecoder(secret: String): JwtDecoder
+    + security(http: HttpSecurity): SecurityFilterChain
+  }
+}
+
+package domain {
+  class Order {
+    + id: UUID
+    + clientOrderId: UUID
+    + accountId: UUID
+    + symbol: String
+    + side: Side
+    + type: OrderType
+    + tif: TIF
+    + initialQuantity: long
+    + remainingQuantity: long
+    + limitPrice: BigDecimal
+    + status: OrderStatus
+    + createdAt: Instant
+
+    + create(...): Order
+  }
+
+  enum Side
+  enum OrderType
+  enum TIF
+  enum OrderStatus
+}
+
+package ports {
+  package in {
+    package dto {
+      class PositionDTO <<record>> {}
+      class OrderDTO <<record>> {}
+      class InstrumentDTO <<record>> {}
+      class OrderCommand <<record>> {}
+      class OrderResponse <<record>> {}
+    }
+
+    interface OrderService {
+      + placeOrder(orderCommand: OrderCommand): OrderResponse
+      + getOrdersForAccountId(accountId: UUID): List<OrderDTO>
+      + updateOrderStatus(orderId: UUID, newStatus: OrderStatus)
+      + recordExecutionReport(orderId: UUID, report: ExecutionReportRequest)
+    }
+
+    interface PreTradeChecks {
+      + assertValid(orderCommand: OrderCommand)
+    }
+  }
+
+  package out {
+    interface MatchingService {
+      + enqueueForMatching(order: Order)
+    }
+
+    interface WalletService {
+      + getBalance(UUID accountId): BigDecimal
+      + getInstrumentBySymbol(String symbol): InstrumentDTO
+      + getPosition(accountId: UUID, instrumentSymbol: String): PositionDTO
+    }
+
+    interface OrderRepository {
+      + findByAccountIdAndClientOrderId(UUID accountId, UUID clientOrderId): Optional<Order>
+      + findById(UUID orderId): Optional<Order>
+      + findByAccountId(UUID accountId): List<Order>
+      + save(Order o): Order
+    }
+  }
+}
+
+OrderController --> OrderService
+OrderController --> OrderForm
+OrderController --> StatusUpdateRequest
+OrderController --> ExecutionReportRequest
+OrderController --> OrderCommand
+OrderController --> OrderDTO
+OrderController --> OrderResponse
+OrderController --> OrderStatus
+
+OrderEntity --> Order
+OrderEntity --> Side
+OrderEntity --> OrderType
+OrderEntity --> TIF
+OrderEntity --> OrderStatus
+
+MatchingServiceAdapter --|> MatchingService
+PreTradeChecksAdapter --|> PreTradeChecks
+WalletServiceAdatper --|> WalletService
+OrderRepositoryAdapter --|> OrderRepository
+
+Order --> Side
+Order --> OrderType
+Order --> TIF
+Order --> OrderStatus
+
+OrderServiceAdapter ..|> OrderService
+OrderServiceAdapter --> OrderRepository
+OrderServiceAdapter --> PreTradeChecks
+OrderServiceAdapter --> MatchingService
+
+OrderService --> OrderCommand
+OrderService --> OrderResponse
+OrderService --> OrderDTO
+PreTradeChecks --> OrderCommand
+
+MatchingService --> Order
+WalletService --> InstrumentDTO
+WalletService --> PositionDTO
+OrderRepository --> OrderEntity
+OrderRepository --> Order
+@enduml

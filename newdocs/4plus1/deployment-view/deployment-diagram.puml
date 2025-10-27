@@ -1,0 +1,66 @@
+@startuml
+title BrokerX – Deployment Diagram (Docker Compose on Ubuntu VM)
+
+
+
+actor "User / Browser" as user
+
+cloud "Internet" as internet
+cloud "SMTP Server\n(External, JavaMailSender target)" as smtp
+
+cloud "CI/CD System\n(GitHub Actions / Runner)" as cicd
+
+node "Ubuntu Linux VM" as vm {
+    node "Docker Engine" as docker {
+        node "Docker Compose Stack\n(project: brokerx)" as stack {
+
+            frame "Docker Network: public" as pubnet {
+                node "Web Application\n(React/Vite)\nContainer: frontend:80" as fe
+            }
+
+            frame "Docker Network: internal (bridge)" as net {
+
+                node "API Gateway\n(Spring Boot)\nContainer: api-gateway:8080" as apigw
+
+                node "Auth Service\n(Spring Boot)\nContainer: auth-service:8081" as auth
+                database "Auth DB\n(PostgreSQL)\nContainer: auth-db:5432" as authdb
+
+                node "Order Service\n(Spring Boot)\nContainer: order-service:8083" as order
+                database "Order DB\n(PostgreSQL)\nContainer: order-db:5432" as orderdb
+
+                node "Wallet Service\n(Spring Boot)\nContainer: wallet-service:8082" as wallet
+                database "Wallet DB\n(PostgreSQL)\nContainer: wallet-db:5432" as walletdb
+
+                node "Matching Service\n(Spring Boot)\nContainer: matching-service:8084" as matching
+                database "Matching DB\n(PostgreSQL)\nContainer: matching-db:5432" as matchdb
+            }
+        }
+    }
+}
+
+user --> internet
+internet --> fe : HTTP
+fe --> apigw : HTTP
+
+apigw --> auth : /api/v1/auth/**
+apigw --> order : /api/v1/orders/**
+apigw --> wallet : /api/v1/wallets/**\n/api/v1/positions/**\n/api/v1/instruments/**
+apigw --> matching : /api/v1/matching/**
+
+auth --> authdb : JDBC
+order --> orderdb : JDBC
+wallet --> walletdb : JDBC
+matching --> matchdb : JDBC
+
+auth ..> smtp : SMTP\n(JavaMailSender)
+
+cicd ..> vm : SSH / Self-hosted Runner\n(git pull, docker compose up -d)
+
+note right of auth
+Each microservice
+can be replicated horizontally across
+multiple containers for load balancing
+and high availability.
+end note
+
+@enduml

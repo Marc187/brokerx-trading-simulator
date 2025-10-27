@@ -5,7 +5,6 @@ import com.brokerx.authservice.ports.out.AccountRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class AccountRepositoryAdapter implements AccountRepository {
@@ -25,11 +24,6 @@ public class AccountRepositoryAdapter implements AccountRepository {
     @Override
     public Optional<Account> findByEmail(String email) {
         return jpa.findByEmailIgnoreCase(email).map(AccountEntity::toDomain);
-    }
-
-    @Override
-    public Optional<Account> findById(UUID id) {
-        return jpa.findById(id).map(AccountEntity::toDomain);
     }
 
     @Override

@@ -1,12 +1,14 @@
 package com.brokerx.matchingservice.adapters.in.web;
 
-import com.brokerx.matchingservice.adapters.in.web.forms.AcceptedOrderCommand;
 import com.brokerx.matchingservice.ports.in.MatchingService;
 import com.brokerx.matchingservice.ports.in.dto.OrderDTO;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-@Controller
+@RestController
+@RequestMapping("/mapping")
 class MatchingController {
 
     private final MatchingService matchingService;

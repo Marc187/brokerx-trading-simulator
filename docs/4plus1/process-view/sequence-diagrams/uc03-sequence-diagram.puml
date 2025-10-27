@@ -1,0 +1,64 @@
+@startuml
+
+title UC03 - Deposit Funds
+
+actor Client
+participant Web as "DepositController"
+participant Service as "DepositFundsService"
+participant Repo as "AccountRepository"
+participant Pay as "PaymentGateway"
+participant Notif as "NotificationPort"
+
+== Open deposit form ==
+Client -> Web: GET /deposit
+note right of Web: Render deposit page
+
+== Submit deposit request ==
+Client -> Web: POST /deposit (amount, idempotencyKey)
+Web -> Service: deposit(cmd)
+
+== Validate & pre-checks ==
+Service -> Repo: getById(clientAccountId)
+alt account active
+  Repo --> Service: Account{status=Active}
+  Service -> Service: validate amount > 0, limits
+  alt invalid input
+    Service --> Web: ValidationErrors
+    Web --> Client: 400 invalid fields
+    return
+  end
+  Service -> Service: checkIdempotency(idempotencyKey)
+  alt duplicate
+    Service --> Web: DuplicateResult(previousOutcome)
+    Web --> Client: 200 previous outcome
+    return
+  end
+else account not active
+  Repo --> Service: Account{Pending|Suspended|Locked}
+  Service --> Web: DepositRejected(reason="status")
+  Web --> Client: 403 account not active
+  return
+end
+
+== Authorize payment ==
+Service -> Pay: authorizePayment(amount)
+alt authorization approved
+  Pay --> Service: authId
+  Service -> Service: createDepositRecord(status=Authorized)
+else authorization declined
+  Pay --> Service: decline(reason)
+  Service -> Service: createDepositRecord(status=Failed)
+  Service --> Web: DepositFailed
+  Web --> Client: 402 payment declined
+  return
+end
+
+== Confirm ==
+
+Service -> Repo: creditBalance(accountId, amount)
+Repo --> Service: newBalance
+Service -> Service: updateDepositRecord(status=Settled)
+Service --> Web: DepositSuccess(newBalance)
+Web --> Client: 200 deposit success
+
+@enduml

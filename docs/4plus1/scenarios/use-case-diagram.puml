@@ -1,0 +1,17 @@
+@startuml
+title BrokerX – Diagramme de Cas d’Utilisation (Phase 1)
+
+left to right direction
+
+actor Client as C
+
+rectangle "BrokerX (Phase 1)" {
+  usecase "UC01 Inscription & Vérification d'identité" as UC01
+  usecase "UC02 Authentification & MFA" as UC02
+  usecase "UC03 Approvisionnement du portefeuille" as UC03
+}
+
+C --> UC01
+C --> UC02
+C --> UC03
+@enduml

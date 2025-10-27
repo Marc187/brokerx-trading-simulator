@@ -6,6 +6,23 @@ security:
     secret: ${JWT_SECRET}
     cookie-name: ${ACCESS_TOKEN}
 
+#springdoc:
+#  api-docs:
+#    path: /api/v1/v3/api-docs
+#  swagger-ui:
+#    path: /api/v1/swagger-ui
+#    disable-swagger-default-url: true
+#    config-url: /api/v1/v3/api-docs/swagger-config
+#    urls:
+#      - name: Auth
+#        url: /docs/auth
+#      - name: Wallet
+#        url: /docs/wallet
+#      - name: Order
+#        url: /docs/order
+#      - name: Matching
+#        url: /docs/matching
+
 spring:
   application:
     name: api-gateway
@@ -17,15 +34,15 @@ spring:
           routes:
             # AUTH SERVICE
             - id: auth-service
-              uri: lb://auth-service
+              uri: http://auth-service:8080
               predicates:
                 - Path=/api/v1/auth/**
               filters:
-                - StripPrefix=3
+                - StripPrefix=2
 
             # WALLET/PORTFOLIO SERVICE
             - id: wallet-service
-              uri: lb://wallet-service
+              uri: http://wallet-service:8080
               predicates:
                 - Path=/api/v1/wallets/**, /api/v1/instruments/**, /api/v1/positions/**
               filters:
@@ -33,42 +50,52 @@ spring:
 
             # ORDER SERVICE
             - id: order-service
-              uri: lb://order-service
+              uri: http://order-service:8080
               predicates:
                - Path=/api/v1/orders/**
               filters:
-               - StripPrefix=3
+                - StripPrefix=2
 
             # AUTH SERVICE
             - id: matching-service
-              uri: lb://matching-service
+              uri: http://matching-service:8080
               predicates:
                 - Path=/api/v1/matching/**
               filters:
-                - StripPrefix=3
+                - StripPrefix=2
+
+#            # Swagger Documentation
+#            - id: auth-docs
+#              uri: lb://auth-service
+#              predicates:
+#                - Path=/docs/auth
+#              filters:
+#               - SetPath=/v3/api-docs
+#
+#            - id: wallet-docs
+#              uri: lb://wallet-service
+#              predicates:
+#                - Path=/docs/wallet
+#              filters:
+#                - SetPath=/v3/api-docs
+#
+#            - id: order-docs
+#              uri: lb://order-service
+#              predicates:
+#                - Path=/docs/order
+#              filters:
+#                - SetPath=/v3/api-docs
+#
+#            - id: matching-docs
+#              uri: lb://matching-service
+#              predicates:
+#                - Path=/docs/matching
+#              filters:
+#                - SetPath=/v3/api-docs
 
           default-filters:
             - RemoveResponseHeader=Server
             - AddRequestHeader=X-From, gateway
-    discovery:
-      client:
-        simple:
-          instances:
-            auth-service:
-              - uri: http://log430-brokerx-auth-service-1:8081
-              - uri: http://log430-brokerx-auth-service-2:8081
-
-            wallet-service:
-              - uri: http://log430-brokerx-wallet-service-1:8082
-              - uri: http://log430-brokerx-wallet-service-2:8082
-
-            order-service:
-              - uri: http://log430-brokerx-order-service-1:8083
-              - uri: http://log430-brokerx-order-service-2:8083
-
-            matching-service:
-              - uri: http://log430-brokerx-matching-service-1:8084
-              - uri: http://log430-brokerx-matching-service-2:8084
 
 logging:
   level:

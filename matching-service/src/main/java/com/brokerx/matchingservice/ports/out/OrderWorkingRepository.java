@@ -19,7 +19,6 @@ public interface OrderWorkingRepository {
     // Best BID (highest price, oldest) down to a min price (LIMIT SELL)
     Optional<OrderWorking> lockBestBidDownToPrice(String symbol,
                                                         BigDecimal minPrice);
-
     // Best BID (for MARKET SELL)
     Optional<OrderWorking> lockBestBidAny(String symbol);
 

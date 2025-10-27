@@ -30,7 +30,7 @@ jobs:
           VITE_API_URL=/api/v1
           EOF
 
-      - name: Pull & build
+      - name: Pull and build
         run: |
           docker compose pull || true
           docker compose build --no-cache
@@ -39,7 +39,6 @@ jobs:
         run: |
           docker compose down -v --remove-orphans || true
           docker compose up -d --build --scale api-gateway=2 --scale auth-service=2 --scale wallet-service=2 --scale order-service=2 --scale matching-service=2
-          docker compose ps
 
       - name: Prune old images
         run: docker image prune -f

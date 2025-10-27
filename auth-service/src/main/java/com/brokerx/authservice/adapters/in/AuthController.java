@@ -1,9 +1,8 @@
 package com.brokerx.authservice.adapters.in;
 
 import com.brokerx.authservice.adapters.in.forms.RegisterForm;
-import com.brokerx.authservice.ports.in.AccountLogin;
-import com.brokerx.authservice.ports.in.AccountRegistration;
-import com.brokerx.authservice.ports.in.AccountLogin;
+import com.brokerx.authservice.ports.in.AccountLoginService;
+import com.brokerx.authservice.ports.in.AccountRegistrationService;
 import com.brokerx.authservice.ports.in.dto.AccountLoginCommand;
 import com.brokerx.authservice.ports.in.dto.AccountLoginResult;
 import com.brokerx.authservice.ports.in.dto.AccountRegistrationCommand;
@@ -12,27 +11,24 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-@Controller
+@RestController
+@RequestMapping("/auth")
 public class AuthController {
 
-    private final AccountRegistration accountRegistration;
-    private final AccountLogin accountLogin;
+    private final AccountRegistrationService accountRegistrationService;
+    private final AccountLoginService accountLoginService;
     private final String cookieName;
 
     public AuthController(
-            AccountRegistration accountRegistration,
-            AccountLogin accountLogin,
+            AccountRegistrationService accountRegistrationService,
+            AccountLoginService accountLoginService,
             @Value("${security.jwt.cookie-name}") String cookieName) {
-        this.accountRegistration = accountRegistration;
-        this.accountLogin = accountLogin;
+        this.accountRegistrationService = accountRegistrationService;
+        this.accountLoginService = accountLoginService;
         this.cookieName = cookieName;
     }
 
@@ -45,7 +41,7 @@ public class AuthController {
                     form.getFirstName(),
                     form.getLastName());
 
-            accountRegistration.register(command);
+            accountRegistrationService.register(command);
 
             return ResponseEntity.ok(Map.of("message", "Registration successful"));
         } catch (Exception e) {
@@ -57,7 +53,7 @@ public class AuthController {
 
     @PostMapping("/verify-email")
     public ResponseEntity<String> verifyEmail(@RequestParam String token) {
-        if (accountRegistration.confirmVerification(token)) {
+        if (accountRegistrationService.confirmVerification(token)) {
             return ResponseEntity.ok().build();
         }
 
@@ -67,7 +63,7 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AccountLoginResult> login(@RequestBody AccountLoginCommand req) {
         try {
-            AccountLoginResult result = accountLogin.login(new AccountLoginCommand(req.email(), req.password()));
+            AccountLoginResult result = accountLoginService.login(new AccountLoginCommand(req.email(), req.password()));
 
             var cookie = ResponseCookie.from(cookieName, result.token())
                     .httpOnly(true)

@@ -1,0 +1,112 @@
+@startuml AuthService_Component
+title BrokerX – Auth Service (Component Diagram)
+
+' Layout & cleanliness
+left to right direction
+skinparam linetype ortho
+hide empty members
+skinparam Shadowing false
+skinparam RoundCorner 8
+skinparam packageStyle Rect
+
+' ===== LAYERS =====
+package "adapters.in" {
+  component AuthController
+}
+
+package "application" {
+  component AccountLoginServiceServiceAdapter
+  component AccountRegistrationServiceServiceAdapter
+}
+
+package "ports.in (use cases)" {
+  interface AccountLoginService
+  interface AccountRegistrationService
+}
+
+package "ports.out (driven)" {
+  interface AccountRepository
+  interface NotificationPort
+  interface WalletServicePort
+  interface TokenProvider
+  interface PasswordEncoder
+}
+
+package "adapters.out.persistence" {
+  component AccountRepositoryAdapter
+  component AccountJpaRepository
+  component AccountEntity
+}
+
+package "adapters.out.security" {
+  component BCryptPasswordHasher
+  component JwtTokenProvider
+}
+
+package "adapters.out.services" {
+  component EmailNotificationAdapter
+  component WalletServiceAdapter
+}
+
+package "domain" {
+  component Account
+  component AccountStatus
+}
+
+package "infrastructure / externals" {
+  node PostgreSQL
+  node "SMTP Server"
+  node "Wallet Service (HTTP)"
+  component WebClient
+  component JavaMailSender
+}
+
+' ===== PROVIDED / REQUIRED USE CASES =====
+AuthController --> AccountRegistrationService
+AuthController --> AccountLoginService
+
+' Application implements inbound ports
+AccountLoginServiceServiceAdapter ..|> AccountLoginService
+AccountRegistrationServiceServiceAdapter ..|> AccountRegistrationService
+
+' Application depends on outbound ports
+AccountLoginServiceServiceAdapter --> AccountRepository
+AccountLoginServiceServiceAdapter --> TokenProvider
+AccountLoginServiceServiceAdapter --> PasswordEncoder
+AccountLoginServiceServiceAdapter --> Account
+AccountLoginServiceServiceAdapter --> AccountStatus
+
+AccountRegistrationServiceServiceAdapter --> AccountRepository
+AccountRegistrationServiceServiceAdapter --> NotificationPort
+AccountRegistrationServiceServiceAdapter --> WalletServicePort
+AccountRegistrationServiceServiceAdapter --> PasswordEncoder
+AccountRegistrationServiceServiceAdapter --> Account
+
+' Outbound adapters implement driven ports
+AccountRepositoryAdapter ..|> AccountRepository
+EmailNotificationAdapter ..|> NotificationPort
+WalletServiceAdapter ..|> WalletServicePort
+JwtTokenProvider ..|> TokenProvider
+BCryptPasswordHasher ..|> PasswordEncoder
+
+' Persistence adapter -> JPA + Entity -> DB
+AccountRepositoryAdapter --> AccountJpaRepository
+AccountRepositoryAdapter --> AccountEntity
+AccountJpaRepository --> PostgreSQL
+
+' Security adapters internals
+JwtTokenProvider --> Account
+BCryptPasswordHasher --> PasswordEncoder
+
+' Services adapters to infrastructure
+EmailNotificationAdapter --> JavaMailSender
+JavaMailSender --> "SMTP Server"
+
+WalletServiceAdapter --> WebClient
+WebClient --> "Wallet Service (HTTP)"
+
+' Domain references
+AccountEntity --> Account
+Account --> AccountStatus
+
+@enduml

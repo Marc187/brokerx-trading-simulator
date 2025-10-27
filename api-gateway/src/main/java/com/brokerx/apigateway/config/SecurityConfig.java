@@ -43,10 +43,19 @@ public class SecurityConfig {
                 .cors(c -> c.configurationSource(corsSource))
                 .authorizeExchange(ex -> ex
                         .pathMatchers(
-                                "/api/v1/auth/**",              // Auth is all public
-                                "/api/v1/orders/actuator/**",   // All actuators public
-                                "/api/v1/wallets/actuator/**",
-                                "/actuator/**"
+                                // Auth is all public
+                                "/api/v1/auth/**",
+                                // Actuators
+                                "/actuator/**",
+                                "/api/v1/*/actuator/**",
+                                // Swagger Docs
+                                "/api/v1/webjars/**",
+                                "/api/v1/swagger-ui",
+                                "/api/v1/swagger-ui/**",
+                                "/api/v1/v3/api-docs",
+                                "/api/v1/v3/api-docs/**",
+                                "/api/v1/docs/**"
+
                         ).permitAll()
                         .anyExchange().authenticated()
                 )

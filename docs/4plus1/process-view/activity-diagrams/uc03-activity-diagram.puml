@@ -1,0 +1,75 @@
+@startuml
+
+title UC03 - Depot de fonds 
+
+partition "Client" {
+  start
+  :Ouvrir la page Depot;
+  :Entrer montant,
+  et reference;
+  :Soumettre le formulaire;
+}
+
+partition "Systeme" {
+  :Valider champs (montant > 0, format, limites);
+  if (Champs valides ?) then (Oui)
+    :Verifier statut du compte (Active ?);
+    if (Compte Active ?) then (Oui)
+      :Verifier doublon par idempotencyKey;
+      if (Deja traite ?) then (Oui)
+        :Retourner resultat precedent;
+        stop
+      else (Non)
+        :Creer Transaction {status = Pending};
+        :Choisir adaptateur selon methode;
+      endif
+    else (Non)
+      :Refuser - compte non actif/suspendu;
+      stop
+    endif
+  else (Non)
+    :Afficher erreurs de validation;
+    stop
+  endif
+}
+
+partition "PaymentGateway" {
+  :Autoriser le paiement;
+}
+
+partition "Systeme" {
+  if (Autorisation OK ?) then (Oui)
+    :Mettre a jour Transaction {status = Authorized};
+    :Capturer/Declencher virement (settlement);
+  else (Non)
+    :Mettre a jour Transaction {status = Failed};
+    :Notifier echec au Client;
+    stop
+  endif
+}
+
+partition "PaymentGateway" {
+  :Confirmer ou retourner erreur/timeout;
+}
+
+partition "Systeme" {
+  if (Confirme ?) then (Oui)
+    :Crediter solde du compte;
+    :Mettre a jour Transaction {status = Settled};
+    :Journaliser audit;
+    :Notifier succes (email);
+    stop
+  else (Non)
+    if (Timeout ou erreur transitoire ?) then (Oui)
+      :Planifier retry avec backoff;
+      :Rester en {status = Pending} jusqu'au delai;
+      stop
+    else (Non)
+      :Mettre a jour Transaction {status = Failed};
+      :Notifier echec au Client;
+      stop
+    endif
+  endif
+}
+
+@enduml

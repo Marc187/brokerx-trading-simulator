@@ -1,0 +1,68 @@
+@startuml
+
+left to right direction
+
+
+
+package "com.brokerx" as brokerx {
+
+
+package "domain" as domain {
+package "account" as domain_account {}
+}
+
+
+package "ports" as ports {
+package "in" as ports_in {}
+package "out" as ports_out {}
+}
+
+
+package "application" as app {
+package "usecases" as usecases {}
+}
+
+
+package "adapters" as adapters {
+package "in.web" as in_web {}
+package "out.persistence" as out_persistence {}
+package "out.security" as out_security {}
+package "out" as out_misc {}
+}
+
+
+package "config" as config {}
+
+
+class BrokerxApplication
+}
+
+
+usecases --> domain_account : uses
+usecases ..> ports_in : implements
+usecases ..> ports_out : depends
+
+
+in_web --> usecases : calls
+
+
+out_persistence ..> ports_out : implements repository
+out_misc ..> ports_out : implements external services
+out_security ..> ports_out : implements token provider
+
+
+out_security --> out_persistence : loads users
+out_persistence --> domain_account : maps entity to aggregate
+out_security --> domain_account : maps to user details
+
+
+config --> out_security : security wiring
+config --> in_web : mvc and filters
+config ..> ports_out : needs token provider
+
+
+BrokerxApplication --> config
+BrokerxApplication --> adapters
+
+
+@enduml
