@@ -6,7 +6,7 @@ on:
     types: [completed]
     branches: [main]
 
-concurrency: cd-${{ github.ref }}
+concurrency: deploy-${{ github.ref }}
 
 jobs:
   deploy:
@@ -16,39 +16,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show Docker info
+      - name: Create/Update .env
         run: |
-          docker version
-          docker compose version
-
-      - name: Create .env for Compose (from repo Secrets/Variables)
-        shell: bash
-        run: |
-          set -eu
-          cat > .env <<'EOF'
-          JWT_SECRET=${{ secrets.JWT_SECRET }}
-          SPRING_MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
-          SPRING_MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
-          APP_BASE_URL=${{ vars.APP_BASE_URL || 'http://localhost:8080' }}
-
-          # ----- DB env (optional overrides; your compose has safe defaults) -----
+          cat > .env << 'EOF'
+          FRONTEND_URL=${{ vars.FRONTEND_URL }}
           DB_NAME=brokerx
           DB_USER=brokerx
           DB_PASS=${{ secrets.DB_PASS }}
+          SPRING_MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
+          SPRING_MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
+          JWT_SECRET=${{ secrets.JWT_SECRET }}
+          ACCESS_TOKEN=BROKERX_JWT
+          VITE_API_URL=/api/v1
           EOF
-          echo "Generated .env for docker compose"
 
-      # Build & (re)start the stack on the VM
-      - name: Deploy with Docker Compose
-        shell: bash
+      - name: Pull & build
         run: |
-          set -eu
-          # Stop old stack (no error if first time)
-          docker compose -f docker-compose.yml down -v --remove-orphans || true
-          # Build and start in background
-          docker compose -f docker-compose.yml up -d --build
+          docker compose pull || true
+          docker compose build --no-cache
+
+      - name: Deploy with Docker Compose
+        run: |
+          docker compose down -v --remove-orphans || true
+          docker compose up -d --build --scale api-gateway=2 --scale auth-service=2 --scale wallet-service=2 --scale order-service=2 --scale matching-service=2
           docker compose ps
 
-      # Keep the VM clean
       - name: Prune old images
         run: docker image prune -f
+
+      - name: Show status
+        run: docker compose ps

@@ -2,9 +2,7 @@ name: Lint
 
 on:
   pull_request:
-    branches: [ "main" ]
   push:
-    branches: [ "main" ]
   workflow_dispatch:
 
 concurrency: lint-${{ github.ref }}
@@ -14,13 +12,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - services/auth-service
+          - services/wallet-service
+          - services/order-service
+          - services/matching-service
+          - services/api-gateway
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"

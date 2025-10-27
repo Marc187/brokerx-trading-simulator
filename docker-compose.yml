@@ -33,7 +33,7 @@ services:
       additional_contexts:
         shared: .
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+        VITE_API_URL: ${VITE_API_URL}
         VITE_APP_NAME: BrokerX
     ports:
       - "3000:80"
@@ -48,8 +48,6 @@ services:
     environment:
       JWT_SECRET: ${JWT_SECRET}
       ACCESS_TOKEN: ${ACCESS_TOKEN}
-    # ports:
-    #   - "8080:8080"
     networks:
       - public
       - internal
@@ -69,7 +67,6 @@ services:
         condition: service_healthy
     environment:
       FRONTEND_URL: ${FRONTEND_URL}
-      API_GATEWAY_URL: ${API_GATEWAY_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth-db
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
@@ -99,11 +96,8 @@ services:
       retries: 10
     volumes:
       - auth_db_data:/var/lib/postgresql/data
-    # ports:
-    #   - "5432:5432" # TODO REMOVE
     networks:
       - internal
-      # - public # TODO REMOVE
 
   wallet-service:
     build:
@@ -115,16 +109,12 @@ services:
         condition: service_healthy
     environment:
       FRONTEND_URL: ${FRONTEND_URL}
-      API_GATEWAY_URL: ${API_GATEWAY_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://wallet-db:5432/wallet-db
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      # - public # TODO REMOVE
-    # ports:
-    #   - "8082:8082" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -144,11 +134,8 @@ services:
       retries: 10
     volumes:
       - wallet_db_data:/var/lib/postgresql/data
-    # ports:
-    #   - "5433:5432" # TODO REMOVE
     networks:
       - internal
-      # - public # TODO REMOVE
 
   order-service:
     build:
@@ -160,16 +147,12 @@ services:
         condition: service_healthy
     environment:
       FRONTEND_URL: ${FRONTEND_URL}
-      API_GATEWAY_URL: ${API_GATEWAY_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/order-db
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      # - public # TODO REMOVE
-    # ports:
-    #   - "8083:8083" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -189,11 +172,8 @@ services:
       retries: 10
     volumes:
       - order_db_data:/var/lib/postgresql/data
-    # ports:
-    #   - "5434:5432" # TODO REMOVE
     networks:
       - internal
-      # - public # TODO REMOVE
 
   matching-service:
     build:
@@ -205,16 +185,12 @@ services:
         condition: service_healthy
     environment:
       FRONTEND_URL: ${FRONTEND_URL}
-      API_GATEWAY_URL: ${API_GATEWAY_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://matching-db:5432/matching-db
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       JWT_SECRET: ${JWT_SECRET}
     networks:
       - internal
-      # - public # TODO REMOVE
-    # ports:
-    #   - "8084:8084" # TODO REMOVE
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -234,8 +210,5 @@ services:
       retries: 10
     volumes:
       - matching_db_data:/var/lib/postgresql/data
-    # ports:
-    #   - "5435:5432" # TODO REMOVE
     networks:
       - internal
-      # - public # TODO REMOVE
