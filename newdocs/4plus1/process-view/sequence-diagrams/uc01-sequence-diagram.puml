@@ -1,0 +1,67 @@
+@startuml
+
+title UC01 - Registration & Verification
+
+actor "Client/Browser" as Client
+participant Web as "AuthController"
+participant Service as "AccountRegistrationService"
+participant Repo as "AccountRepository"
+participant Token as "TokenProvider"
+participant Notif as "NotificationPort"
+
+== Registration request ==
+Client -> Web: POST /auth/register (email, phone, pwd, profile)
+Web -> Service: register(cmd)
+Service -> Repo: findByEmail()
+alt identifier already used
+  Repo --> Service: account found
+  Service --> Web: RegistrationRejected(reason="duplicate")
+  Web --> Client: 400 Duplicate identifier
+  return
+else available
+  Repo --> Service: none
+  Service -> Repo: save(Account{status=Pending})
+  Service -> Token: generateVerificationToken(accountId, ttl)
+  Token --> Service: token
+  Service -> Notif: sendVerification(email link)
+  Notif --> Service: accepted
+  Service --> Web: RegistrationAccepted(pending)
+  Web --> Client: 200 Registration pending
+end
+
+== Verification (link click) ==
+Client -> Web: GET /verify-email?token=...
+Web -> Service: verify(token)
+Service -> Token: validate(token)
+alt token valid
+  Token --> Service: token OK (accountId)
+  Service -> Repo: getById(accountId)
+  Repo --> Service: account{status=Pending}
+  Service -> Repo: updateStatus(accountId, Active)
+  Service --> Web: VerificationSuccess
+  Web --> Client: 200 Account activated
+else token invalid or expired
+  Token --> Service: invalid/expired
+  Service --> Web: VerificationFailed
+  Web --> Client: 400 Invalid or expired token
+end
+
+== Optional: resend verification ==
+Client -> Web: POST /verify/resend (email)
+Web -> Service: resend(email)
+Service -> Repo: findByEmail(email)
+alt account pending
+  Repo --> Service: account{Pending}
+  Service -> Token: generateVerificationToken(accountId, ttl)
+  Token --> Service: token
+  Service -> Notif: sendVerification(email, link/OTP)
+  Notif --> Service: accepted
+  Service --> Web: ResentOK
+  Web --> Client: 200 Verification resent
+else account active or locked
+  Repo --> Service: account{Active|Locked}
+  Service --> Web: ResendNotAllowed
+  Web --> Client: 409 Not allowed
+end
+
+@enduml

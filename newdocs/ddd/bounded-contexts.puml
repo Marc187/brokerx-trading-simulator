@@ -1,0 +1,55 @@
+@startuml
+title <b>BrokerX – Bounded Contexts</b>
+
+top to bottom direction
+
+
+hide circle
+hide members
+
+frame "Clients et Comptes" as acc {
+    class Compte
+    class Authentification
+    class MFA
+    class JWT
+    class KYC
+}
+
+frame "Ordres" as ordre {
+    class Ordres
+    class Transaction
+    class Validation
+    class PreTrade
+    class "Carnet d'ordres"
+}
+
+frame "Appariement" as app {
+    class Éxecution
+    class Transaction
+    class Match
+    class Audit
+    class Fill
+}
+
+frame "Portefeuille" as pf {
+    class Portfolio
+    class Balance
+    class Positions
+}
+
+frame "Données de marché" as market {
+    class Symbol
+    class Order
+    class Stock
+    class Prix
+    class Abonnement
+}
+
+acc --> pf
+acc --> market
+acc --> ordre
+ordre --> app
+ordre --> market
+pf --> ordre
+
+@enduml

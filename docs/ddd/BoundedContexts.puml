@@ -9,7 +9,6 @@ hide members
 
 package "Accounts" as acc {
   class Account
-  class Balance
   class Authentication
 }
 

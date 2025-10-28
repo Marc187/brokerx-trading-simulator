@@ -1,0 +1,91 @@
+@startuml
+title UC05 — Placement d’un ordre (marché/limite) avec contrôles pré-trade
+
+skinparam style strictuml
+skinparam activity {
+    BackgroundColor white
+    BorderColor #555555
+    ArrowColor #555555
+}
+skinparam shadowing false
+
+partition "Client" {
+    start
+    :Saisir symbole, sens (Achat/Vente),\ntype (Marché/Limite), quantité,\nprix (si limite), durée (DAY/IOC/FOK…);
+    :Soumettre l'ordre;
+}
+
+partition "API — Service Ordres" {
+    :Recevoir la requête;
+    :Normaliser/Valider données;
+    if (Données du formulaire valides) then (Oui)
+        if (Idempotency-Key / clientOrderId connu ?) then (Oui)
+            :Renvoyer le résultat précédent (ACK/Reject);
+            stop
+        else (Non)
+            :Construire le contexte (utilisateur,\nportefeuille, instrument);
+        endif
+    else (Non)
+        :Renvoyer le message d'erreur à l'utilisateur;
+        stop
+    endif
+}
+
+partition "Pré-trade & Risque" {
+    if (Pouvoir d'achat suffisant ?) then (Non)
+        :REJET — marge insuffisante;
+        partition "API — Service Ordres" {
+            :Journaliser (audit) + retourner Reject;
+            stop
+        }
+    else (Oui)
+        if (Règles de prix respectées\n(bandes, tick size, prix requis si Limite) ?) then (Non)
+            :REJET — prix invalide;
+            partition "API — Service Ordres" {
+                :Journaliser (audit) + retourner Reject;
+                stop
+            }
+        else (Oui)
+            if (Limites utilisateur (qty max / notionnel) respectées ?) then (Non)
+                :REJET — limites dépassées;
+                partition "API — Service Ordres" {
+                    :Journaliser (audit) + retourner Reject;
+                    stop
+                }
+            else (Oui)
+                if (Sanity checks (qty>0, instrument actif) OK ?) then (Non)
+                    :REJET — données invalides;
+                    partition "API — Service Ordres" {
+                        :Journaliser (audit) + retourner Reject;
+                        stop
+                    }
+                else (Oui)
+                    :Contrôles pré-trade OK;
+                endif
+            endif
+
+        endif
+    endif
+}
+
+partition "API — Service Ordres" {
+    :Attribuer OrderID;\nPersister l'ordre + trace d'audit;
+    if (Type d'ordre ?) then (Marché)
+        :Routage immédiat;
+    else (Limite)
+        :Routage standard;
+    endif
+    :Acheminer vers moteur d’appariement;
+    :ACK (Accept) → Client;
+}
+
+partition "Moteur d’appariement" {
+    :Insérer au carnet (Buy/Sell);\nAppliquer IOC/FOK au matching (UC07);
+}
+
+partition "Client" {
+    :Afficher ACK / état « Working »;
+    stop
+}
+
+@enduml

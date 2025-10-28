@@ -23,11 +23,19 @@ spring:
     locations: classpath:db/migration
 
 management:
+  metrics:
+    tags:
+      application: matching-service
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
   endpoints:
     web:
       base-path: /matching/actuator
       exposure:
-        include: "health,info"
+        include: "health,info,prometheus"
 
 security:
   jwt:

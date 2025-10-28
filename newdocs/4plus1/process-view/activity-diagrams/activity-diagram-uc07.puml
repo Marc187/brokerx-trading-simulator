@@ -1,0 +1,105 @@
+@startuml
+title UC07 — Appariement / Exécution des ordres
+
+skinparam style strictuml
+skinparam activity {
+  BackgroundColor white
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam shadowing false
+
+' --- Contexte général ---
+partition "Moteur d’appariement" {
+  start
+  :Recevoir ordre;
+  :Déterminer le côté (Buy/Sell)\net la contrepartie;
+}
+
+partition "Carnet d’ordres (OB)" {
+  :Sélectionner meilleur prix côté opposé\n(BestOpp: meilleure offre si Buy, meilleur bid si Sell)\nselon priorité Prix puis Temps;
+}
+
+partition "Moteur d’appariement" {
+  if (Ordre exécutable au meilleur prix opposé ?) then (Oui)
+    :Init exécution (cumQty=0, leavesQty=qty, trades=[]);
+    while (leavesQty > 0 &&\nBestOpp existe &&\nCondition prix satisfaite)
+      :Déterminer qtyTranche = min(leavesQty, BestOpp.leavesQty);
+      :Créer Fill (tradeId, prix=BestOpp.prix ou prix découverte,\nqty=qtyTranche, taker=ordre entrant, maker=BestOpp);
+      :Ajouter Fill à trades;\nMettre à jour cumQty, leavesQty;
+      partition "Carnet d’ordres (OB)" {
+        :Décrémenter BestOpp.leavesQty;
+        if (BestOpp.leavesQty == 0) then (Oui)
+          :Retirer BestOpp du carnet;
+        else (Non)
+          :Conserver BestOpp (partiellement exécuté);
+        endif
+        :Recalculer BestOpp (nouveau meilleur niveau);
+      }
+    endwhile
+  else (Non)
+    :Aucune exécution possible immédiate;
+  endif
+}
+
+partition "Règles TIF & Post-trade" {
+  if (TIF == FOK) then (FOK)
+    if (cumQty == qty) then (Remplissage total)
+      :FOK satisfait (fill 100%);
+    else (Partiel/0)
+      :Annuler toutes les exécutions tentées;\n(trades=[] ; aucune modification carnet);
+      :Rejeter l’ordre (FOK non rempli);
+      partition "Service Ordres" {
+        :Publier Reject(FOK non satisfait);
+        stop
+      }
+    endif
+  else (IOC/DAY)
+    if (cumQty > 0) then (Oui)
+      :Exécutions partielles possibles;
+    else (Non)
+      :Aucun trade exécuté;
+    endif
+
+    if (TIF == IOC) then (IOC)
+      if (leavesQty > 0) then (Oui)
+        :Annuler le reliquat (cancel remaining);
+      else (Non)
+        :Rien à annuler;
+      endif
+    else (DAY)
+      if (leavesQty > 0) then (Oui)
+        partition "Carnet d’ordres (OB)" {
+          :Insérer le reliquat dans le carnet\nau bon niveau prix avec horodatage;
+        }
+      else (Non)
+        :Rien à insérer (ordre totalement rempli);
+      endif
+    endif
+  endif
+}
+
+partition "Événements & Notifications" {
+  if (trades non vides ?) then (Oui)
+    :Générer exécutions (ExecutionReport Filled/PartiallyFilled)\npar Fill agrégé ou unitaire;
+  else (Non)
+    :Aucune exécution générée;
+  endif
+}
+
+partition "Service Ordres" {
+  if (trades non vides ?) then (Oui)
+    :Persister exécutions (audit, trade log);\nMettre à jour statut ordre (Filled/PartiallyFilled);
+  else (Non)
+    :Statut selon TIF\n(Rejected FOK|Accepted DAY sans fill|Accepted IOC sans fill);
+  endif
+  :Émettre événements vers bus (OrderUpdated, TradeCreated,\nBookUpdated, PositionDeltaPending);
+}
+
+partition "Clients / Abonnés marché" {
+  :Notifier client (ACK/PartiallyFilled/Filled/Rejected)\nvia API/WebSocket;
+  :Diffuser Market Data (ticks, profondeur, derniers prix);
+  stop
+}
+
+@enduml

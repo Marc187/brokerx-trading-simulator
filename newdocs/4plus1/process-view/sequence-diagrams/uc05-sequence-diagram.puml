@@ -1,0 +1,105 @@
+@startuml
+title UC-05 — Place Order (Market/Limit) with Pre-Trade Checks
+
+autonumber
+skinparam responseMessageUnderline true
+skinparam ArrowColor #333
+skinparam ParticipantBorderColor #555
+skinparam ParticipantBackgroundColor #F9F9F9
+skinparam SequenceBoxBackgroundColor #F3F7FF
+skinparam SequenceMessageAlign center
+
+actor Client as C
+participant "OrderController\n(/orders)" as OC
+participant "OrderServiceAdapter" as OS
+participant "OrderRepositoryAdapter\nadapters.out.persistence" as OR
+participant "PreTradeChecksAdapter" as PTC
+participant "WalletService (port)" as WS
+participant "MatchingServiceAdapter" as MS
+
+== Submit ==
+C -> OC : POST /orders\nAuthorization: Bearer <JWT>\nbody: OrderForm
+note right of OC
+  Spring Security injects @AuthenticationPrincipal Jwt.
+  controller extracts accountId = UUID.fromString(jwt.getSubject()).
+end note
+
+OC -> OS : placeOrder(orderCommand)\n(accountId, clientOrderId, symbol, side, type, tif, qty, limitPrice)
+
+== Idempotency check ==
+OS -> OR : findByAccountIdAndClientOrderId(accountId, clientOrderId)
+OR --> OS : Optional<Order>
+
+alt Existing order (idempotent hit)
+  OS --> OC : OrderResponse(existingOrder.id, existingOrder.status, null)
+  note over C,OC #EFEFEF
+    Return previous result per idempotency rule.
+  end note
+  return
+else New order
+  OS -> OS : Order.create(...)\nstatus = NEW
+end
+
+== Pre-trade validation ==
+group Pre-trade checks
+  OS -> PTC : assertValid(orderCommand)
+
+  ' Instrument lookup (price, tick, band)
+  PTC -> WS : getInstrumentBySymbol(symbol)
+  WS --> PTC : InstrumentDTO{price, tickSize, bandPercent}
+
+  alt LIMIT order
+    PTC -> PTC : validate tick size & price band\n(limitPrice within [min,max])
+  else MARKET order
+    PTC -> PTC : ensure no limitPrice provided
+  end
+
+  alt BUY
+    PTC -> WS : getBalance(accountId)
+    WS --> PTC : BigDecimal balance
+    PTC -> PTC : ensure balance >= px * qty
+  else SELL
+    PTC -> WS : getPosition(accountId, symbol)
+    WS --> PTC : PositionDTO{quantity}
+    PTC -> PTC : ensure position.qty >= qty
+  end
+
+  PTC --> OS : ok
+end
+
+== Persist + ACK ==
+OS -> OS : order.setStatus(ACK)
+OS -> OR : save(order)
+OR --> OS : order (ACK, id assigned)
+
+== Enqueue for matching (non-blocking) ==
+OS -> MS : enqueueForMatching(order)
+note right of MS
+  WebClient POST /matching\n(body: OrderDTO)\n.subscribe() (async)
+end note
+
+OS --> OC : OrderResponse{orderId, ACK, error=null}
+OC --> C : 200 OK + JSON
+
+== Error path (any pre-trade/runtime failure) ==
+... possible exception ...
+OS -> OS : catch (RuntimeException ex)
+OS -> OS : order.setStatus(REJECTED)
+OS -> OR : save(order)
+OR --> OS : order (REJECTED)
+OS --> OC : OrderResponse{orderId, REJECTED, ex.message}
+OC --> C : 200 OK + JSON (status=REJECTED)
+
+== Notes ==
+legend right
+  Participants
+  C = Client (Browser/App)
+  OC = REST Controller
+  OS = Application Service
+  OR = Repository Adapter (JPA)
+  PTC = Pre-trade Checks Adapter
+  WS = Wallet/Instrument Port (HTTP)
+  MS = Matching Adapter (HTTP, async)
+endlegend
+
+@enduml

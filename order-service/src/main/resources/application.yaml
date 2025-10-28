@@ -4,6 +4,12 @@ server:
     include-message: always
     include-stacktrace: always
 
+springdoc:
+  api-docs:
+    path: /orders/v3/api-docs
+  swagger-ui:
+    path: /orders/swagger-ui
+
 spring:
   application:
     name: order-service
@@ -23,11 +29,19 @@ spring:
     locations: classpath:db/migration
 
 management:
+  metrics:
+    tags:
+      application: order-service
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
   endpoints:
     web:
       base-path: /orders/actuator
       exposure:
-        include: "health,info,mappings"
+        include: "health,info,mappings,prometheus"
 
 security:
   jwt:

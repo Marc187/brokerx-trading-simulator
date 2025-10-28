@@ -1,0 +1,98 @@
+@startuml
+title UC-07 — Matching & Trade Execution
+
+skinparam responseMessageUnderline true
+skinparam ArrowColor #333
+skinparam ParticipantBorderColor #555
+skinparam ParticipantBackgroundColor #F9F9F9
+skinparam SequenceBoxBackgroundColor #F3F7FF
+skinparam SequenceMessageAlign center
+
+actor "Order Service" as OSvc
+participant "Matching Controller" as MC
+participant "Matching Service" as MS
+participant "Order Working Repository" as OWR
+participant "Trade Repository" as TR
+participant "Order API" as OrdAPI
+participant "Wallet API" as WalAPI
+
+== Accept incoming order ==
+OSvc -> MC : POST /mapping/\nbody: OrderDTO
+note right of MC
+  Controller receives the order from Order Service.
+end note
+MC -> MS : accept(orderDTO)
+
+== FOK pre-check ==
+alt TIF = FOK
+  group Lock top opposite (depending on side & type)
+  MS -> OWR : lockBestAsk*/lockBestBid*
+  OWR --> MS : Optional<OrderWorking> topOpp
+  end
+  alt not fillable
+    MS -> OrdAPI : updateOrderStatus(orderId, CANCELED)
+    MS -> MS : throw FokNotFilledException
+    MC --> OSvc : rejected
+    return
+  else fillable
+    MS -> MS : continue
+  end
+else TIF ≠ FOK
+  MS -> MS : continue
+end
+
+== Insert taker into order book ==
+MS -> OWR : save(OrderWorking)
+OWR --> MS : OrderWorking
+MS -> OrdAPI : updateOrderStatus(orderId, WORKING)
+
+== Matching loop ==
+loop while remaining > 0
+  MS -> OWR : lockBestAsk*/lockBestBid*
+  OWR --> MS : Optional<OrderWorking> bestOpp
+  alt No match
+    break
+  else Match found
+    MS -> TR : save(Trade)
+    TR --> MS : Trade
+    MS -> WalAPI : applyFill(Trade, buyerAccountId, sellerAccountId)
+    MS -> MS : taker.applyFill()\nbestOpp.applyFill()
+    MS -> OWR : save(taker)\nsave(bestOpp)
+    MS -> OrdAPI : sendExecutionReport(takerOrderId,...)\nsendExecutionReport(bestOppOrderId,...)
+
+    alt bestOpp.remaining == 0
+      MS -> OWR : save(bestOpp[FILLED])
+      MS -> OrdAPI : updateOrderStatus(bestOppOrderId, FILLED)
+    end
+
+    alt taker.remaining == 0
+      MS -> OWR : save(taker[FILLED])
+      MS -> OrdAPI : updateOrderStatus(takerOrderId, FILLED)
+      break
+    end
+  end
+end
+
+== TIF post-handling ==
+alt TIF = IOC and remaining > 0
+  MS -> OWR : save(taker[CANCELED])
+  MS -> OrdAPI : updateOrderStatus(orderId, CANCELED)
+end
+
+MC --> OSvc : 200 OK
+
+legend right
+  Participants:
+  • OSvc — Order Service (sender)
+  • MC — Matching Controller
+  • MS — Matching Service logic
+  • OWR — Working order repository
+  • TR — Trade repository
+  • OrdAPI — Order Service API (status, exec reports)
+  • WalAPI — Wallet API (apply fill)
+  Notes:
+  - WebClient calls are asynchronous (.subscribe()).
+  - FOK = reject if not fully fillable before persistence.
+  - IOC = cancel any remainder after loop.
+endlegend
+@enduml
