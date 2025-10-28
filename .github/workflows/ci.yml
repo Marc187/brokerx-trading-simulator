@@ -1,4 +1,4 @@
-name: CI
+name: CI (per-service, standalone Maven)
 
 on:
   pull_request:
@@ -10,17 +10,16 @@ on:
 concurrency: ci-${{ github.ref }}
 
 jobs:
-  build_unit:
-    name: Build & Tests
+  build_and_unit_tests:
+    name: Build & Tests • ${{ matrix.service }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [ "auth-service", "order-service", "matching-service", "wallet-service" ]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Make Maven Wrapper executable
-        run: chmod +x mvnw
 
       - name: Setup Java (Temurin 21) + cache Maven
         uses: actions/setup-java@v4
@@ -29,35 +28,41 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Maven build (skip ITs)
+      # If each service has its own mvnw wrapper:
+      - name: Make Maven Wrapper executable
+        run: chmod +x ${{ matrix.service }}/mvnw
+
+      - name: Maven package (skip ITs)
+        working-directory: ${{ matrix.service }}
         run: ./mvnw -q -B -DskipITs package
 
       - name: Upload unit test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: unit-test-reports
+          name: ${{ matrix.service }}-unit-test-reports
           path: |
-            **/target/surefire-reports/*
-            **/target/site/jacoco/*
+            ${{ matrix.service }}/target/surefire-reports/*
+            ${{ matrix.service }}/target/site/jacoco/*
           if-no-files-found: ignore
 
       - name: Upload app jar
         uses: actions/upload-artifact@v4
         with:
-          name: app-jar
-          path: target/*-SNAPSHOT.jar
+          name: ${{ matrix.service }}-jar
+          path: ${{ matrix.service }}/target/*-SNAPSHOT.jar
           if-no-files-found: ignore
 
   integration_tests:
-    name: Integration tests
-    needs: build_unit
+    name: Integration Tests • ${{ matrix.service }}
+    needs: build_and_unit_tests
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [ "auth-service", "order-service", "matching-service", "wallet-service" ]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Make Maven Wrapper executable
-        run: chmod +x mvnw
 
       - uses: actions/setup-java@v4
         with:
@@ -65,5 +70,9 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Maven verify (integration tests)
+      - name: Make Maven Wrapper executable
+        run: chmod +x ${{ matrix.service }}/mvnw
+
+      - name: Maven verify (run ITs)
+        working-directory: ${{ matrix.service }}
         run: ./mvnw -q -B -DskipUTs verify

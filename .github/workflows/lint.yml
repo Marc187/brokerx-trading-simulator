@@ -16,11 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - services/auth-service
-          - services/wallet-service
-          - services/order-service
-          - services/matching-service
-          - services/api-gateway
+          - ./auth-service
+          - ./wallet-service
+          - ./order-service
+          - ./matching-service
+          - ./api-gateway
     defaults:
       run:
         working-directory: ${{ matrix.module }}
