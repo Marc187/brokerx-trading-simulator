@@ -7,15 +7,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class BCryptPasswordHasher implements PasswordEncoder {
 
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+  private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    @Override
-    public String encode(CharSequence rawPassword) {
-        return encoder.encode(rawPassword);
-    }
+  @Override
+  public String encode(CharSequence rawPassword) {
+    return encoder.encode(rawPassword);
+  }
 
-    @Override
-    public boolean matches(CharSequence rawPassword, String encodedPassword) {
-        return encoder.matches(rawPassword, encodedPassword);
-    }
+  @Override
+  public boolean matches(CharSequence rawPassword, String encodedPassword) {
+    return encoder.matches(rawPassword, encodedPassword);
+  }
 }

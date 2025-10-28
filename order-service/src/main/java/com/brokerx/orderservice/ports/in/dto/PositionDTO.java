@@ -5,9 +5,4 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record PositionDTO(
-        UUID id,
-        UUID accountId,
-        String symbol,
-        BigInteger quantity,
-        Instant updatedAt
-) {}
+    UUID id, UUID accountId, String symbol, BigInteger quantity, Instant updatedAt) {}

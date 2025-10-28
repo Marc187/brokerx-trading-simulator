@@ -115,3 +115,4 @@ logging:
   level:
     org.springframework.cloud.gateway: DEBUG
     reactor.netty.http.client: INFO
+    org.springframework.security: DEBUG

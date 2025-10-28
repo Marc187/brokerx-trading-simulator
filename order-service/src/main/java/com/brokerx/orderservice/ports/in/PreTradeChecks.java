@@ -4,6 +4,5 @@ import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 
 public interface PreTradeChecks {
 
-    void assertValid(OrderCommand cmd);
-
+  void assertValid(OrderCommand cmd);
 }

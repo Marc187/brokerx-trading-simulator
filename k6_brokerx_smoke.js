@@ -1,86 +1,100 @@
-
 import http from 'k6/http';
-import { check, sleep, group } from 'k6';
+import { check, sleep } from 'k6';
 
-const viaGateway = {
-  executor: 'ramping-vus',
-  startVUs: 1,
-  stages: [
-    { duration: '30s', target: 100 },
-    { duration: '1m',  target: 200 },
-    { duration: '30s', target: 300  },
-  ],
-  gracefulStop: '10s',
-  exec: 'hit_gateway',
-  tags: { path: 'gateway' },
-};
+// ----------- CONFIG (env overrides supported) -----------
+const GW = __ENV.GW || 'http://localhost:8080/api/v1';
+const TOK = __ENV.TOKEN || 'Bearer REDACTED';
+const SYMS = ('AAPL,MSFT,GOOG,TSLA,AMZN').split(',');
+const BUY_SELL = ['BUY'];
+const TYPES = ['MARKET', 'LIMIT'];
+const TIFS = ['DAY', 'IOC', 'FOK'];
 
-const directInternal = {
-  executor: 'ramping-vus',
-  startVUs: 1,
-  stages: [
-    { duration: '30s', target: 10 },
-    { duration: '1m',  target: 50 },
-    { duration: '30s', target: 0  },
-  ],
-  gracefulStop: '10s',
-  exec: 'hit_internal',
-  tags: { path: 'direct' },
-  startTime: '5s',
-};
-
+// ---------- k6 OPTIONS ----------
 export const options = {
   scenarios: {
-    // Scenario A: via API Gateway (default)
-    via_gateway: viaGateway,
+    // A) ~800 orders per minute (≈13.4 rps)
+    orders_via_gateway: {
+      executor: 'constant-arrival-rate',
+      rate: 800,
+      timeUnit: '1s',
+      duration: '3m',
+      preAllocatedVUs: 1000,
+      maxVUs: 3000,
+      exec: 'post_order_via_gateway',
+    },
 
-    // Scenario B: direct-to-service (join docker network to use this)
-    // direct_internal: directInternal,
+    // B) (optional) Phase-2 benchmark: ≥800 orders/SECOND
+    // phase2_benchmark: {
+    //   executor: 'constant-arrival-rate',
+    //   rate: 800,               // per timeUnit
+    //   timeUnit: '1s',
+    //   duration: '60s',
+    //   preAllocatedVUs: 1000,   // tune based on headroom
+    //   maxVUs: 3000,
+    //   exec: 'post_order_via_gateway',
+    //   tags: { path: 'gateway', kind: 'orders_post_phase2' },
+    // },
   },
 
   thresholds: {
-    http_req_failed: ['rate<0.01'],           // <1% errors
-    http_req_duration: ['p(95)<300'],         // P95 < 300ms
+    http_req_failed: ['rate<0.01'],     // < 1% errors
+    // Phase 2 latency target (P95 <= 250ms). Keep even for 800/min to watch perf.
+    http_req_duration: ['p(95)<250'],   // tighten for phase 2
   },
 };
 
-const GW = __ENV.GW || 'http://localhost:8080/api/v1';
-const ORD = __ENV.ORD || 'http://order-service:8080';
-const WAL = __ENV.WAL || 'http://wallet-service:8080';
-const AUT = __ENV.AUT || 'http://auth-service:8080';
-const MAT = __ENV.MAT || 'http://matching-service:8080';
-
-// -------- Scenario A: via API Gateway --------
-export function hit_gateway() {
-  group('gateway health checks', () => {
-    let res1 = http.get(`${GW}/orders/actuator/health`, { tags: { name: 'gw_orders_health' } });
-    let res2 = http.get(`${GW}/wallets/actuator/health`, { tags: { name: 'gw_wallets_health' } });
-    let res3 = http.get(`${GW}/auth/actuator/health`, { tags: { name: 'gw_auth_health' } });
-    let res4 = http.get(`${GW}/matching/actuator/health`, { tags: { name: 'gw_matching_health' } });
-
-    check(res1, { 'orders 200': r => r.status === 200 });
-    check(res2, { 'wallets 200': r => r.status === 200 });
-    check(res3, { 'auth 200': r => r.status === 200 });
-    check(res4, { 'matching 200': r => r.status === 200 });
-  });
-
-  // TODO: replace with real business endpoints to exercise DB, etc.
-  sleep(1);
+// ---------- HELPERS ----------
+function headers() {
+  const h = {
+    'Content-Type': 'application/json',
+  };
+  if (TOK) h['Authorization'] = TOK;
+  return h;
 }
 
-// -------- Scenario B: direct to internal services --------
-export function hit_internal() {
-  group('direct internal health', () => {
-    let r1 = http.get(`${ORD}/orders/actuator/health`, { tags: { name: 'direct_orders_health' } });
-    let r2 = http.get(`${WAL}/wallets/actuator/health`, { tags: { name: 'direct_wallets_health' } });
-    let r3 = http.get(`${AUT}/auth/actuator/health`, { tags: { name: 'direct_auth_health' } });
-    let r4 = http.get(`${MAT}/matching/actuator/health`, { tags: { name: 'direct_matching_health' } });
+function rnd(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
 
-    check(r1, { 'orders 200': r => r.status === 200 });
-    check(r2, { 'wallets 200': r => r.status === 200 });
-    check(r3, { 'auth 200': r => r.status === 200 });
-    check(r4, { 'matching 200': r => r.status === 200 });
+function randomPrice(base = 100, spread = 5) {
+  const p = base + (Math.random() * spread * (Math.random() < 0.5 ? -1 : 1));
+  return Math.max(0.01, Math.round(p * 100) / 100);
+}
+
+function buildOrderPayload() {
+  const idemKey = `${crypto.randomUUID()}`;
+  const symbol = "AAPL";
+  const side = "BUY";
+  const type = "MARKET";
+  const qty = Math.ceil(Math.random() * 50); // 1..50
+  const tif = rnd(TIFS);
+
+  const payload = {
+    clientOrderId: idemKey,
+    symbol,
+    side,
+    type,
+    quantity: qty,
+    tif: tif,
+  };
+
+  if (type === 'LIMIT') {
+    payload.price = randomPrice(100, 3);
+  }
+  return payload;
+}
+
+// ----------- SCENARIO FUNC: POST /orders via gateway -----------
+export function post_order_via_gateway() {
+  const url = `${GW}/orders`;
+  const body = JSON.stringify(buildOrderPayload());
+  const res = http.post(url, body, { headers: headers() });
+
+  // Accept either 201 (Created) or 202 (Accepted) or 200 (Created by some stacks)
+  check(res, {
+    'status 2xx/201/202': (r) => r.status >= 200 && r.status < 300,
   });
 
-  sleep(1);
+  // tiny pacing to avoid tight loops for local runs (rate executor controls arrival anyway)
+  sleep(0.01);
 }

@@ -12,7 +12,7 @@ export default function Portfolio() {
     const fetchPositions = async () => {
       try {
         setLoading(true);
-        const res = await fetch(`${API_URL}/positions/me`, {
+        const res = await fetch(`${API_URL}/wallets/positions/me`, {
           credentials: "include",
           headers: {
             Authorization: `Bearer ${token}`,

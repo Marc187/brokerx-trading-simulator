@@ -1,19 +1,17 @@
 package com.brokerx.orderservice.ports.out;
 
 import com.brokerx.orderservice.domain.Order;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface OrderRepository {
 
-    Optional<Order> findByAccountIdAndClientOrderId(UUID accountId, UUID clientOrderId);
+  Optional<Order> findByAccountIdAndClientOrderId(UUID accountId, UUID clientOrderId);
 
-    Optional<Order> findById(UUID orderId);
+  Optional<Order> findById(UUID orderId);
 
-    List<Order> findByAccountId(UUID accountId);
+  List<Order> findByAccountId(UUID accountId);
 
-    Order save(Order o);
-
+  Order save(Order o);
 }

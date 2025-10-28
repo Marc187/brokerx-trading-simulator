@@ -7,10 +7,8 @@ import org.springframework.web.reactive.function.client.WebClient;
 @Configuration
 class HttpClientsConfig {
 
-    @Bean
-    WebClient walletWebClient() {
-        return WebClient.builder()
-                .baseUrl("http://api-gateway:8080/api/v1/")
-                .build();
-    }
+  @Bean
+  WebClient walletWebClient() {
+    return WebClient.builder().baseUrl("http://api-gateway:8080/api/v1/").build();
+  }
 }

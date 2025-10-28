@@ -1,13 +1,12 @@
 package com.brokerx.matchingservice.domain;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -15,29 +14,29 @@ import java.util.UUID;
 @AllArgsConstructor
 public class OrderWorking {
 
-    UUID orderId;
-    UUID clientOrderId;
-    UUID accountId;
-    String symbol;
-    Side side;
-    OrderType type;
-    TIF tif;
-    long initialQuantity;
-    long remainingQuantity;
-    BigDecimal limitPrice;
-    OrderStatus status;
-    Instant createdAt;
+  UUID orderId;
+  UUID clientOrderId;
+  UUID accountId;
+  String symbol;
+  Side side;
+  OrderType type;
+  TIF tif;
+  long initialQuantity;
+  long remainingQuantity;
+  BigDecimal limitPrice;
+  OrderStatus status;
+  Instant createdAt;
 
-    public void applyFill(long executedQuantity) {
-        if (executedQuantity <= 0) throw new IllegalArgumentException("Executed quantity must be > 0");
-        if (executedQuantity > remainingQuantity)
-            throw new IllegalArgumentException("Executed quantity exceeds remaining quantity");
+  public void applyFill(long executedQuantity) {
+    if (executedQuantity <= 0) throw new IllegalArgumentException("Executed quantity must be > 0");
+    if (executedQuantity > remainingQuantity)
+      throw new IllegalArgumentException("Executed quantity exceeds remaining quantity");
 
-        this.remainingQuantity -= executedQuantity;
-        if (this.remainingQuantity == 0) {
-            this.status = OrderStatus.FILLED;
-        } else {
-            this.status = OrderStatus.PARTIALLY_FILLED;
-        }
+    this.remainingQuantity -= executedQuantity;
+    if (this.remainingQuantity == 0) {
+      this.status = OrderStatus.FILLED;
+    } else {
+      this.status = OrderStatus.PARTIALLY_FILLED;
     }
+  }
 }

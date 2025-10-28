@@ -4,6 +4,5 @@ import com.brokerx.matchingservice.ports.in.dto.OrderDTO;
 
 public interface MatchingService {
 
-    void accept(OrderDTO orderDTO);
-
+  void accept(OrderDTO orderDTO);
 }

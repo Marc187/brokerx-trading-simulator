@@ -4,6 +4,5 @@ import com.brokerx.matchingservice.domain.Trade;
 
 public interface TradeRepository {
 
-    Trade save(Trade trade);
-
+  Trade save(Trade trade);
 }

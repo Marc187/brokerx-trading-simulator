@@ -9,10 +9,10 @@
       "pluginName": "Prometheus"
     }
   ],
-  "title": "BrokerX \u2013 Golden Signals",
+  "title": "BrokerX – Golden Signals",
   "timezone": "browser",
   "schemaVersion": 38,
-  "version": 1,
+  "version": 2,
   "editable": true,
   "refresh": "10s",
   "time": {

@@ -8,60 +8,57 @@ import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
 import com.brokerx.walletservice.ports.in.dto.DepositResponse;
 import com.brokerx.walletservice.ports.in.dto.WalletResponse;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
+import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/wallets")
 public class WalletController {
-    private final WalletService walletService;
+  private final WalletService walletService;
 
-    public WalletController(WalletService walletService) {
-        this.walletService = walletService;
-    }
+  public WalletController(WalletService walletService) {
+    this.walletService = walletService;
+  }
 
-    @PostMapping("/{accountId}")
-    public ResponseEntity<?> createWallet(@PathVariable UUID accountId) {
-        Wallet wallet = walletService.createWallet(accountId);
+  @PostMapping("/{accountId}")
+  public ResponseEntity<?> createWallet(@PathVariable UUID accountId) {
+    Wallet wallet = walletService.createWallet(accountId);
 
-        return ResponseEntity.ok(wallet);
-    }
+    return ResponseEntity.ok(wallet);
+  }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getMyWallet(@AuthenticationPrincipal Jwt jwt) {
-        UUID accountId = UUID.fromString(jwt.getSubject());
+  @GetMapping("/me")
+  public ResponseEntity<?> getMyWallet(@AuthenticationPrincipal Jwt jwt) {
+    UUID accountId = UUID.fromString(jwt.getSubject());
 
-        Wallet wallet = walletService.getWalletByAccountId(accountId);
+    Wallet wallet = walletService.getWalletByAccountId(accountId);
 
-        return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
-    }
+    return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
+  }
 
-    @GetMapping("/{accountId}")
-    public ResponseEntity<?> getWalletByAccountId(@PathVariable UUID accountId) {
-        Wallet wallet = walletService.getWalletByAccountId(accountId);
+  @GetMapping("/{accountId}")
+  public ResponseEntity<?> getWalletByAccountId(@PathVariable UUID accountId) {
+    Wallet wallet = walletService.getWalletByAccountId(accountId);
 
-        return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
-    }
+    return ResponseEntity.ok(new WalletResponse(wallet.getId(), wallet.getBalance()));
+  }
 
-    @PostMapping("/deposit")
-    public ResponseEntity<?> deposit(
-            @Valid @RequestBody DepositForm req,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
-        UUID accountId = UUID.fromString(jwt.getSubject());
+  @PostMapping("/deposit")
+  public ResponseEntity<?> deposit(
+      @Valid @RequestBody DepositForm req, @AuthenticationPrincipal Jwt jwt) {
+    UUID accountId = UUID.fromString(jwt.getSubject());
 
-        BigDecimal newBalance = walletService.deposit(new DepositFundsCommand(accountId, req.amount()));
+    BigDecimal newBalance = walletService.deposit(new DepositFundsCommand(accountId, req.amount()));
 
-        return ResponseEntity.ok(new DepositResponse(newBalance));
-    }
+    return ResponseEntity.ok(new DepositResponse(newBalance));
+  }
 
-    @PostMapping("/fill")
-    public void settle(@RequestBody ApplyFillForm fillForm) {
-        walletService.applyFill(fillForm);
-    }
+  @PostMapping("/fill")
+  public void settle(@RequestBody ApplyFillForm fillForm) {
+    walletService.applyFill(fillForm);
+  }
 }

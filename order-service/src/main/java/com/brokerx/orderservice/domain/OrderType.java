@@ -1,3 +1,6 @@
 package com.brokerx.orderservice.domain;
 
-public enum OrderType { MARKET, LIMIT }
+public enum OrderType {
+  MARKET,
+  LIMIT
+}

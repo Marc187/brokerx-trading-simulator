@@ -1,8 +1,6 @@
 package com.brokerx.matchingservice.adapters.out.persistence.trade;
 
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.UUID;
-
-public interface TradeJpaRepository extends JpaRepository<TradeEntity, UUID> {
-}
+public interface TradeJpaRepository extends JpaRepository<TradeEntity, UUID> {}

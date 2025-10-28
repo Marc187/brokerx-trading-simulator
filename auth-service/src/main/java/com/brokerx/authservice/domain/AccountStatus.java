@@ -1,7 +1,7 @@
 package com.brokerx.authservice.domain;
 
 public enum AccountStatus {
-    PENDING,
-    ACTIVE,
-    REJECTED
+  PENDING,
+  ACTIVE,
+  REJECTED
 }

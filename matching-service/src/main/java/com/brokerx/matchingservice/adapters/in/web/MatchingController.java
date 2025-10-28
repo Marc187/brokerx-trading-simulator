@@ -8,17 +8,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/mapping")
+@RequestMapping("/matching")
 class MatchingController {
 
-    private final MatchingService matchingService;
+  private final MatchingService matchingService;
 
-    MatchingController(MatchingService matchingService) {
-        this.matchingService = matchingService;
-    }
+  MatchingController(MatchingService matchingService) {
+    this.matchingService = matchingService;
+  }
 
-    @PostMapping("/")
-    public void accept(@RequestBody OrderDTO order) {
-        matchingService.accept(order); // queues to symbol worker
-    }
+  @PostMapping({"", "/"})
+  public void accept(@RequestBody OrderDTO order) {
+    matchingService.accept(order); // queues to symbol worker
+  }
 }

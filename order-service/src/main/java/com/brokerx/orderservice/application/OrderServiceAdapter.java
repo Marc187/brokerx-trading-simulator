@@ -10,97 +10,103 @@ import com.brokerx.orderservice.ports.in.dto.OrderDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderResponse;
 import com.brokerx.orderservice.ports.out.MatchingService;
 import com.brokerx.orderservice.ports.out.OrderRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderServiceAdapter implements OrderService {
 
-    private final OrderRepository orderRepository;
-    private final PreTradeChecks preTradeChecks;
-    private final MatchingService matchingService;
+  private final OrderRepository orderRepository;
+  private final PreTradeChecks preTradeChecks;
+  private final MatchingService matchingService;
 
-    public OrderServiceAdapter(OrderRepository orderRepository, PreTradeChecks preTradeChecks, MatchingService matchingService) {
-        this.orderRepository = orderRepository;
-        this.preTradeChecks = preTradeChecks;
-        this.matchingService = matchingService;
+  public OrderServiceAdapter(
+      OrderRepository orderRepository,
+      PreTradeChecks preTradeChecks,
+      MatchingService matchingService) {
+    this.orderRepository = orderRepository;
+    this.preTradeChecks = preTradeChecks;
+    this.matchingService = matchingService;
+  }
+
+  @Transactional
+  @Override
+  public OrderResponse placeOrder(OrderCommand orderCommand) {
+
+    // Idempotency
+    Optional<Order> existingOrder =
+        orderRepository.findByAccountIdAndClientOrderId(
+            orderCommand.accountId(), orderCommand.clientOrderId());
+    if (existingOrder.isPresent()) {
+      Order order = existingOrder.get();
+      return new OrderResponse(order.getId(), order.getStatus(), null);
     }
 
-    @Transactional
-    @Override
-    public OrderResponse placeOrder(OrderCommand orderCommand) {
+    Order order =
+        Order.create(
+            orderCommand.clientOrderId(),
+            orderCommand.accountId(),
+            orderCommand.symbol(),
+            orderCommand.side(),
+            orderCommand.orderType(),
+            orderCommand.tif(),
+            orderCommand.quantity(),
+            orderCommand.limitPrice());
 
-        // Idempotency
-        Optional<Order> existingOrder = orderRepository.findByAccountIdAndClientOrderId(orderCommand.accountId(), orderCommand.clientOrderId());
-        if (existingOrder.isPresent()) {
-            Order order = existingOrder.get();
-            return new OrderResponse(order.getId(), order.getStatus(), null);
-        }
+    try {
+      preTradeChecks.assertValid(orderCommand);
 
-        Order order = Order.create(
-                orderCommand.clientOrderId(),
-                orderCommand.accountId(),
-                orderCommand.symbol(),
-                orderCommand.side(),
-                orderCommand.orderType(),
-                orderCommand.tif(),
-                orderCommand.quantity(),
-                orderCommand.limitPrice()
-        );
+      order.setStatus(OrderStatus.ACK);
+      order = orderRepository.save(order);
 
-        try {
-            preTradeChecks.assertValid(orderCommand);
+      matchingService.enqueueForMatching(order);
 
-            order.setStatus(OrderStatus.ACK);
-            order = orderRepository.save(order);
+      return new OrderResponse(order.getId(), order.getStatus(), null);
+    } catch (RuntimeException ex) {
+      order.setStatus(OrderStatus.REJECTED);
+      order = orderRepository.save(order);
+      return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
+    }
+  }
 
-            matchingService.enqueueForMatching(order);
+  @Override
+  public List<OrderDTO> getOrdersForAccountId(UUID accountId) {
+    List<Order> orders = orderRepository.findByAccountId(accountId);
 
-            return new OrderResponse(order.getId(), order.getStatus(), null);
-        } catch (RuntimeException ex) {
-            order.setStatus(OrderStatus.REJECTED);
-            order = orderRepository.save(order);
-            return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
-        }
+    return orders.stream().map(OrderDTO::fromDomain).toList();
+  }
+
+  @Transactional
+  @Override
+  public void updateOrderStatus(UUID orderId, OrderStatus newStatus) {
+    Order order =
+        orderRepository
+            .findById(orderId)
+            .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
+
+    OrderStatus oldStatus = order.getStatus();
+
+    if (oldStatus == newStatus) {
+      return;
     }
 
-    @Override
-    public List<OrderDTO> getOrdersForAccountId(UUID accountId) {
-        List<Order> orders = orderRepository.findByAccountId(accountId);
+    order.setStatus(newStatus);
+    orderRepository.save(order);
+  }
 
-        return orders.stream()
-                .map(OrderDTO::fromDomain)
-                .toList();
-    }
+  @Transactional
+  @Override
+  public void recordExecutionReport(UUID orderId, ExecutionReportRequest report) {
+    Order order =
+        orderRepository
+            .findById(orderId)
+            .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
 
-    @Transactional
-    @Override
-    public void updateOrderStatus(UUID orderId, OrderStatus newStatus) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
-
-        OrderStatus oldStatus = order.getStatus();
-
-        if (oldStatus == newStatus) {
-            return;
-        }
-
-        order.setStatus(newStatus);
-        orderRepository.save(order);
-    }
-
-    @Transactional
-    @Override
-    public void recordExecutionReport(UUID orderId, ExecutionReportRequest report) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
-
-        order.setStatus(report.newStatus());
-        order.setRemainingQuantity(report.remainingQuantity());
-        orderRepository.save(order);
-    }
+    order.setStatus(report.newStatus());
+    order.setRemainingQuantity(report.remainingQuantity());
+    orderRepository.save(order);
+  }
 }

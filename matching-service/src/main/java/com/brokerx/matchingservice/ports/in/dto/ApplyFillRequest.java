@@ -5,12 +5,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record ApplyFillRequest(
-        UUID tradeId,
-        String symbol,
-        BigDecimal price,
-        long quantity,
-        UUID buyerAccountId,
-        UUID sellerAccountId,
-        Instant tradedAt
-) {
-}
+    UUID tradeId,
+    String symbol,
+    BigDecimal price,
+    long quantity,
+    UUID buyerAccountId,
+    UUID sellerAccountId,
+    Instant tradedAt) {}

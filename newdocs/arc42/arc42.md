@@ -1,5 +1,5 @@
 # BrokerX - Documentation d’Architecture
-Ce document, basé sur le modèle arc42, décrit l’architecture de la plateforme de courtage en ligne **BrokerX** dans le cadre du projet LOG430 (Phase 1).
+Ce document, basé sur le modèle arc42, décrit l’architecture de la plateforme de courtage en ligne **BrokerX** dans le cadre du projet LOG430 (Phase 2).
 
 # 1. Introduction et Objectifs
 
@@ -207,6 +207,9 @@ Pour tous les services, les diagrammes de packages sont très similaires, car il
 <img src="../4plus1/development-view/package-diagram-matching-service.png" alt="Packages Diagram" width="650">
 
 
+#### Diagramme ER
+<img src="../persistence/database-er-diagram.png" alt="Packages Diagram" width="650">
+
 ---
 
 ## 6. Vue d’exécution
@@ -368,13 +371,26 @@ Cette section présente les principales mesures effectuées pour évaluer la per
 
 ---
 
-## Résultats observés
+## Résultats observés (Prometheus/Grafana)
 
-| Scénario | Latence P95 | Débit (RPS) | Erreurs % | Commentaire |
-|-----------|--------------|--------------|-------------|--------------|
-| **Avant optimisation (1 instance)** | ~480 ms | ~350 RPS | 3 % | Architecture monolithique sans cache ni load balancing. |
-| **Avec load balancing (2 instances)** | ~270 ms | ~760 RPS | 2 % | Répartition efficace du trafic via NGINX. |
-| **Avec load balancing + cache (Spring Cache)** | ~190 ms | ~920 RPS | 1 % | Gains nets de latence et réduction de la charge sur les bases. |
+Je ne peux pas comparer avec la Phase 1, car Prometheus et Grafana n’étaient pas encore implémentés à ce moment-là. Les mesures ci-dessous correspondent uniquement à la Phase 2.
+
+<img src="./grafana.png" alt="Grafana Dashboard">
+
+Le tableau de bord agrège la latence P95 (s), le débit (RPS), le taux d’erreurs (non-2xx) et l’utilisation CPU par service et par route (Les quatre Golden Signals).
+Sur la période observée, lors d’un trafic d’environ 250 ordres par seconde (POST /orders), la latence P95 mesurée pour /orders est d’environ 1,4 s. Ce résultat est très au-dessus de l’objectif de Phase 2 (≤ 250 ms) et n’est donc pas conforme aux attentes de performance.
+Par ailleurs, l’utilisation CPU reste faible (< 20 %) sur les services observés, ce qui suggère que le goulet n’est probablement pas lié au CPU.
+
+Enfin, aucune erreur (non-2xx) n’a été enregistrée pendant cette fenêtre d’observation. C’est assez étrange, et il est possible que la configuration de dashboard Grafana ait été incorrecte, ce qui expliquerait l’absence de courbe sur le panneau Error Rate.
+
+| Indicateur | Observation | Attendu Phase 2 | Écart |
+|-------------|--------------|-----------------|--------|
+| **Latence P95 – POST /orders** | **~1,4 s** | **≤ 0,25 s** | **+1,15 s** |
+| **Débit (POST /orders)** | **~250 ordres/s** | **Jusqu’à 800 ordres/s** | — |
+| **Taux d’erreurs (non-2xx)** | **0 %** *(assez étrange, possiblement dû à une mauvaise configuration Grafana/PromQL)* | < 5 % | ✅ |
+| **CPU usage (services)** | **< 20 %** | — | faible |
+
+Conclusion : latence non conforme malgré un CPU bas et aucune erreur. Des optimisations sont requises (équilibrage, pool DB, timeouts, cache, payloads, n° de réplicas, etc.) avant de viser durablement l’objectif ≤ 250 ms à haut débit.
 
 ---
 
@@ -382,47 +398,38 @@ Cette section présente les principales mesures effectuées pour évaluer la per
 
 - **Prometheus** a collecté les métriques de tous les services via `/actuator/prometheus`.
 - **Grafana** a permis de visualiser les 4 Golden Signals et d’observer les gains après optimisation.
-- Les tableaux de bord affichent clairement les comparaisons avant/après pour la latence et le débit.
+- Les tableaux de bord affichent clairement les information pour la latence, le débit, les erreurs, ainsi que l'utilisation CPU.
 
----
-
----
 
 ## 11. Risques et dettes techniques
-Cette section identifie les principaux **risques techniques et organisationnels** liés à la phase 2 de BrokerX, ainsi que les **dettes techniques** à surveiller pour les prochaines itérations.
 
----
-
-
-## Principaux risques
+### Principaux risques
 
 | Risque | Impact | Mesure d’atténuation |
 |---------|---------|----------------------|
-| Latence due à la Gateway ou NGINX | Moyen | Ajuster les timeouts et surveiller la latence dans Grafana. |
-| Faille JWT ou mauvaise gestion des tokens | Élevé | Vérification côté Gateway, rotation du secret JWT. |
-| Cache incohérent entre instances | Moyen | Utiliser des TTL courts et invalider sur mise à jour. |
-| Panne d’un service critique | Élevé | Ajouter des replicas et des healthchecks NGINX. |
-| Dashboards ou métriques manquants | Moyen | Standardiser `/actuator/prometheus` et exporter les dashboards. |
+| **Latence élevée (P95 ~1,4 s)** | Élevé | Optimiser le load balancing, le pool de connexions DB et les timeouts Gateway/NGINX. |
+| **Mauvaise configuration Grafana/PromQL** | Moyen | Vérifier les requêtes, labels Prometheus et cibles de scrape pour corriger l’affichage du taux d’erreurs. |
+| **Cache incohérent entre instances** | Moyen | Utiliser des TTL courts et invalider les caches lors des mises à jour critiques. |
+| **Panne d’un service critique** | Élevé | Ajouter des réplicas et des healthchecks dans NGINX pour assurer la redondance. |
+| **Faible observabilité des erreurs (0 % affiché)** | Moyen | Reconfigurer les dashboards et alertes Prometheus afin d’assurer la visibilité complète des erreurs. |
 
 ---
 
-## Dettes techniques
+### Dettes techniques
 
 | Domaine | Dette | Impact |
 |----------|--------|--------|
-| Traçage distribué absent | Diagnostic interservices limité | Moyen |
-| Tests de charge non automatisés | Comparaisons manuelles | Faible |
-| Cache local uniquement | Cohérence non garantie entre instances | Faible |
-| Logs non centralisés | Analyse plus difficile en cas d’erreur | Moyen |
+| **Traçage distribué absent** | Diagnostic interservices limité | Moyen |
+| **Tests de charge non intégrés au CI/CD** | Comparaisons manuelles entre exécutions | Faible |
+| **Logs non centralisés** | Analyse plus difficile en cas d’incident | Moyen |
+| **Cache local uniquement** | Cohérence non garantie entre réplicas | Faible |
+| **Optimisation de performance incomplète** | Objectif de latence ≤ 250 ms non atteint | Élevé |
 
 ---
 
-## Priorités
-1. Ajouter un outil de traçage distribué (ex. OpenTelemetry).
-2. Automatiser les tests de charge dans le pipeline CI/CD.
-3. Centraliser les logs dans une stack commune (ex. ELK ou Loki).
+**Conclusion.**
+Les risques les plus critiques concernent la **performance (latence élevée)** et l’**observabilité** (erreurs non visibles et traçage limité). Une attention particulière devra être portée à la **configuration de Grafana**, à l’**optimisation du routage et des bases de données**, ainsi qu’à l’**intégration des tests de charge** dans la CI/CD pour fiabiliser les mesures futures.
 
----
 
 ## 12. Glossaire
 | Terme                    | Définition                                                                                                                                                          |
@@ -430,6 +437,8 @@ Cette section identifie les principaux **risques techniques et organisationnels*
 | **UC01**                 | *Use Case 01* : Inscription & Vérification d’identité                                                                                                               |
 | **UC02**                 | *Use Case 02* : Authentification & MFA                                                                                                                              |
 | **UC03**                 | *Use Case 03* : Approvisionnement du portefeuille (dépôt virtuel)                                                                                                   |
+| **UC05**                 | *Use Case 05* : Placement d’un ordre (marché/limite) avec contrôles pré-trade                                                                                                   |
+| **UC07**                 | *Use Case 07* : Appariement interne & Exécution (matching)                                                                                                   |
 | **KYC/AML**              | *Know Your Customer / Anti-Money Laundering* : ensemble de procédures réglementaires visant à vérifier l’identité des clients et à prévenir le blanchiment d’argent |
 | **Hexagonal Architecture** | Patron architectural (*Ports & Adapters*) qui sépare strictement le domaine métier des infrastructures et des interfaces                                            |
 | **MFA**                  | *Multi-Factor Authentication* : authentification reposant sur au moins deux facteurs distincts (mot de passe, SMS, application mobile, etc.)                        |
