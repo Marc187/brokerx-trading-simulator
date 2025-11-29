@@ -4,6 +4,15 @@ server:
     include-message: always
     include-stacktrace: always
 
+springdoc:
+  api-docs:
+    path: /matching/v3/api-docs
+  swagger-ui:
+    path: /matching/swagger-ui
+    config-url: /api/v1/matching/v3/api-docs/swagger-config
+    url: /api/v1/matching/v3/api-docs
+
+
 spring:
   application:
     name: order-service

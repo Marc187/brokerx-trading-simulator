@@ -4,6 +4,15 @@ server:
     include-message: always
     include-stacktrace: always
 
+springdoc:
+  api-docs:
+    path: /wallets/v3/api-docs
+  swagger-ui:
+    path: /wallets/swagger-ui
+    config-url: /api/v1/wallets/v3/api-docs/swagger-config
+    url: /api/v1/wallets/v3/api-docs
+
+
 spring:
   application:
     name: wallet-service
