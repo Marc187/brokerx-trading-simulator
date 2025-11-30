@@ -1,0 +1,28 @@
+@startuml
+
+left to right direction
+
+skinparam rectangleStyle rounded
+skinparam shadowing false
+skinparam defaultTextAlignment center
+
+rectangle "Clients" as Clients
+rectangle "Back-office" as BackOffice
+rectangle "Service KYC / AML\n(simulé)" as KYC
+rectangle "Service de paiement\n(simulé)" as Payment
+rectangle "Fournisseur de données\nde marché (simulé)" as MarketData
+rectangle "Service Email" as EmailService
+rectangle "Outils d’observabilité\n(Prometheus / Grafana / logs)" as Observability
+
+rectangle "BrokerX\nPlateforme de courtage" as BrokerX
+
+Clients --> BrokerX : HTTP / REST\nWebSocket / SSE
+BackOffice --> BrokerX : Rapports\nJournaux
+
+BrokerX --> KYC : Vérif identité\n(KYC / AML)
+BrokerX --> Payment : Dépôts virtuels\n(Pending / Settled)
+BrokerX --> MarketData : Abonnement données\n(prix, carnet, trades)
+BrokerX --> EmailService : Envoi d'emails\n(SMTP)
+BrokerX --> Observability : Logs\nMétriques\nTraces
+
+@enduml

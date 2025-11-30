@@ -1,0 +1,66 @@
+
+@startuml
+title Vue des blocs de construction - BrokerX
+
+left to right direction
+
+skinparam rectangleStyle rounded
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam defaultFontSize 13
+
+actor "Client\n(frontend react)" as Client
+
+' === Contexte global ===
+rectangle "BrokerX" as BrokerX {
+
+  rectangle "auth-service" as Auth
+  rectangle "wallet-service" as Wallet
+  rectangle "order-service" as Order
+  rectangle "matching-service" as Matching
+  rectangle "market-service" as Market
+  rectangle "notification-service" as Notification
+
+  queue "Kafka\n(message broker)" as Kafka
+
+  database "auth-db\n(postgresql)" as AuthDB
+  database "wallet-db\n(postgresql)" as WalletDB
+  database "order-db\n(postgresql)" as OrderDB
+  database "matching-db\n(postgresql)" as MatchingDB
+  database "market-db\n(postgresql)" as MarketDB
+}
+
+' --- Service email externe ---
+cloud "Mail Service\n(externe)" as Mail
+
+' === Relations principales ===
+
+Client --> Auth : REST\n(auth, JWT)
+Client --> Wallet : REST\n(portefeuille)
+Client --> Order : REST\n(ordres)
+Client --> Market : REST / WebSocket\n(données marché)
+
+Auth --> AuthDB : lecture / écriture\nutilisateurs, tokens
+Wallet --> WalletDB : soldes,\ntransactions, positions
+Order --> OrderDB : ordres,\nétats d’ordres
+Matching --> MatchingDB : exécutions,\nétat du carnet
+Market --> MarketDB : instruments,\nprix simulés
+
+' mail-service : utilisé seulement par auth-service
+Auth --> Mail : envoi d'email\n(OTP, création compte)
+Mail --> Client : email de confirmation
+
+' Kafka : order <-> matching
+Order <--> Kafka : publie/consomme\névenements d’ordre
+Matching <--> Kafka : publie/consomme\névenements d’ordre
+
+' notification-service consomme seulement
+Kafka --> Notification : consomme événements
+
+' notification-service → client
+Notification --> Client : notifications
+
+' flux marché vers le client
+Market --> Client : flux\n(temps réel)
+
+@enduml

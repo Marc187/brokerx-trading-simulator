@@ -1,55 +1,68 @@
 @startuml
-title <b>BrokerX – Bounded Contexts</b>
-
-top to bottom direction
+title Bounded Contexts - BrokerX
 
 
-hide circle
-hide members
+skinparam rectangleStyle rounded
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam defaultFontSize 13
 
-frame "Clients et Comptes" as acc {
-    class Compte
-    class Authentification
-    class MFA
-    class JWT
-    class KYC
+rectangle "Client et Comptes" as BC_Client {
+  rectangle "User" as User
+  rectangle "Registration" as Registration
+  rectangle "Authentication\n(Login + MFA)" as Auth
+  rectangle "SessionToken" as SessionToken
 }
 
-frame "Ordres" as ordre {
-    class Ordres
-    class Transaction
-    class Validation
-    class PreTrade
-    class "Carnet d'ordres"
+rectangle "Ordres" as BC_Orders {
+  rectangle "Order" as Order
+  rectangle "PreTradeValidation" as PreTrade
 }
 
-frame "Appariement" as app {
-    class Éxecution
-    class Transaction
-    class Match
-    class Audit
-    class Fill
+rectangle "Appariement (Matching)" as matching {
+  rectangle "OrderBook" as OrderBook
+  rectangle "Matching Rules" as MatchEngine
+  rectangle "ExecutionReport" as ExecutionReport
 }
 
-frame "Portefeuille" as pf {
-    class Portfolio
-    class Balance
-    class Positions
+rectangle "Données de Marché" as BC_Market {
+  rectangle "Instrument\n(Stock)" as Instrument
+  rectangle "Instrument Price" as MarketPrice
+  rectangle "Market Feed\n(real time)" as MarketFeed
 }
 
-frame "Données de marché" as market {
-    class Symbol
-    class Order
-    class Stock
-    class Prix
-    class Abonnement
+rectangle "Portefeuilles et Positions" as BC_Portfolio {
+  rectangle "Wallet" as Wallet
+  rectangle "Position" as Position
+  rectangle "Transaction" as Transaction
+  rectangle "Balance" as Balance
+  rectangle "Service de Paiment" as SimPayment
 }
 
-acc --> pf
-acc --> market
-acc --> ordre
-ordre --> app
-ordre --> market
-pf --> ordre
+User --> Registration
+User --> Auth
+Auth --> SessionToken
+User --> Wallet
+
+User --> Order
+Order --> PreTrade
+Order --> OrderBook
+OrderBook --> MatchEngine
+MatchEngine --> ExecutionReport
+
+Instrument --> MarketPrice
+MarketFeed --> MarketPrice
+Order --> Instrument
+MarketPrice --> PreTrade
+
+Wallet --> Balance
+Wallet --> Position
+Transaction --> Wallet
+SimPayment --> Transaction
+ExecutionReport --> Transaction
+Transaction --> Position
+
+ExecutionReport --> User
+ExecutionReport --> Wallet
 
 @enduml

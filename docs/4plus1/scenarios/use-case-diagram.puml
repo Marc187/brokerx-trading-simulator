@@ -1,21 +1,38 @@
 @startuml
-title BrokerX – Diagramme de Cas d’Utilisation (Phase 2)
+title Diagramme de cas d'utilisation - BrokerX
 
 left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam defaultFontSize 13
 
-actor Client as C
+actor "Client" as Client
 
 rectangle "BrokerX" {
-  usecase "UC01 Inscription et Vérification d'identité" as UC01
-  usecase "UC02 Authentification et MFA" as UC02
-  usecase "UC03 Approvisionnement du portefeuille" as UC03
-  usecase "UC05 Placement d’un ordre (marché/limite) avec contrôles pré-trade" as UC04
-  usecase "UC07 Appariement interne et Exécution (matching)" as UC05
+
+  usecase "UC-01\nInscription &\nVérification d’identité" as UC01
+  usecase "UC-02\nAuthentification\n& MFA" as UC02
+  usecase "UC-03\nApprovisionnement\ndu portefeuille" as UC03
+  usecase "UC-04\nAbonnement aux\ndonnées de marché" as UC04
+  usecase "UC-05\nPlacement d’un ordre\n(marché/limite)" as UC05
+  usecase "UC-06\nModification /\nAnnulation d’un ordre" as UC06
+  usecase "UC-07\nAppariement interne\n& Exécution" as UC07
+  usecase "UC-08\nConfirmation\nd’exécution\n& Notifications" as UC08
 }
 
-C --> UC01
-C --> UC02
-C --> UC03
-C --> UC04
-C --> UC05
+' Liens acteurs ↔ cas d'utilisation
+Client --> UC01
+Client --> UC02
+Client --> UC03
+Client --> UC04
+Client --> UC05
+Client --> UC06
+Client --> UC08
+
+
+' Relations entre cas d'utilisation
+UC05 --> UC07
+UC06 --> UC07
+UC07 --> UC08
+
 @enduml

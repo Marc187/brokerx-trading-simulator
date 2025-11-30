@@ -8,14 +8,14 @@ skinparam linetype ortho
 entity "accounts" as accounts #FCE8B2 {
   * id : UUID <<PK>>
   --
-  email : varchar(255) <<UNIQUE>>
-  password_hash : varchar(255)
-  first_name : varchar(100)
-  last_name  : varchar(100)
-  status : varchar(20)
-  activated_at : timestamptz
-  verification_token : varchar(255)
-  verification_expires_at : timestamptz
+  email : VARCHAR(255) <<UNIQUE>>
+  password_hash : VARCHAR(255)
+  first_name : VARCHAR(100)
+  last_name  : VARCHAR(100)
+  status : VARCHAR(20)
+  activated_at : TIMESTAMPTZ
+  verification_token : VARCHAR(255)
+  verification_expires_at : TIMESTAMPTZ
 }
 
 entity "wallets" as wallets #B4E0F7 {
@@ -23,27 +23,27 @@ entity "wallets" as wallets #B4E0F7 {
   --
   account_id : UUID <<FK, UNIQUE>>
   balance : numeric(18,2) = 0.00
-  created_at : timestamptz = now()
+  created_at : TIMESTAMPTZ = now()
 }
 
 entity "instruments" as instruments #B4E0F7 {
   * symbol : varchar(16) <<PK>>
   --
-  name : varchar(64)
+  name : VARCHAR(64)
   price : numeric(18,2)
   tick_size : numeric(10,4) = 0.01
   band_percent : numeric(5,2) = 10.00
   active : boolean = true
-  created_at : timestamptz = now()
+  created_at : TIMESTAMPTZ = now()
 }
 
 entity "positions" as positions #B4E0F7 {
   * id : UUID <<PK>>
   --
   account_id : UUID <<FK>>
-  symbol     : varchar(16) <<FK>>
+  symbol     : VARCHAR(16) <<FK>>
   quantity   : bigint = 0
-  updated_at : timestamptz = now()
+  updated_at : TIMESTAMPTZ = now()
 }
 
 entity "orders" as orders #BEEBC4 {
@@ -51,15 +51,15 @@ entity "orders" as orders #BEEBC4 {
   --
   client_order_id : UUID
   account_id : UUID <<FK>>
-  symbol : varchar(16) <<FK>>
-  side : varchar(8)
-  type : varchar(8)
-  tif  : varchar(8)
+  symbol : VARCHAR(16) <<FK>>
+  side : VARCHAR(8)
+  type : VARCHAR(8)
+  tif  : VARCHAR(8)
   initial_quantity : bigint
   remaining_quantity : bigint
   limit_price : numeric(18,2)
-  status : varchar(32)
-  created_at : timestamptz = now()
+  status : VARCHAR(32)
+  created_at : TIMESTAMPTZ = now()
 }
 
 
@@ -68,15 +68,15 @@ entity "orders_working" as ord_work #E1C7F5 {
   --
   client_order_id : UUID
   account_id : UUID <<FK>>
-  symbol : varchar(16) <<FK>>
-  side : varchar(8)
-  type : varchar(8)
-  tif  : varchar(8)
+  symbol : VARCHAR(16) <<FK>>
+  side : VARCHAR(8)
+  type : VARCHAR(8)
+  tif  : VARCHAR(8)
   initial_quantity : bigint
   remaining_quantity : bigint
   limit_price : numeric(18,2)
-  status : varchar(32)
-  created_at : timestamptz = now()
+  status : VARCHAR(32)
+  created_at : TIMESTAMPTZ = now()
 }
 
 entity "trades" as trades #E1C7F5 {
@@ -84,10 +84,10 @@ entity "trades" as trades #E1C7F5 {
   --
   buy_order_id  : UUID <<FK>>
   sell_order_id : UUID <<FK>>
-  symbol        : varchar(32) <<FK>>
+  symbol        : VARCHAR(32) <<FK>>
   price   : decimal(18,4)
   quantity: bigint
-  traded_at: timestamptz
+  traded_at: TIMESTAMPTZ
 }
 
 
