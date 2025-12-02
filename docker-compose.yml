@@ -11,15 +11,32 @@ volumes:
   wallet_db_data:
   order_db_data:
   matching_db_data:
+  market_db_data:
 
 services:
+  # kafka:
+  #   image: confluentinc/cp-kafka:7.6.0
+  #   container_name: kafka
+  #   ports:
+  #     - "9092:9092"
+  #   environment:
+  #     KAFKA_NODE_ID: 1
+  #     KAFKA_PROCESS_ROLES: broker,controller
+  #     KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  #     KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+  #     KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  #     KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+  #   networks:
+  #     - internal
+
   prometheus:
     image: prom/prometheus:latest
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=15d"]
     ports: ["9090:9090"]
-    networks: [ public, internal ]
+    networks: [ internal ]
 
   grafana:
     image: grafana/grafana:latest
@@ -231,3 +248,57 @@ services:
       - matching_db_data:/var/lib/postgresql/data
     networks:
       - internal
+
+  market-service:
+    build:
+      context: ./market-service
+      additional_contexts:
+        shared: .
+    depends_on:
+      market-db:
+        condition: service_healthy
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://market-db:5432/market-db
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/market/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  market-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: market-db
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - market_db_data:/var/lib/postgresql/data
+    networks:
+      - internal
+
+  notification-service:
+    build:
+      context: ./notification-service
+      additional_contexts:
+        shared: .
+    environment:
+      FRONTEND_URL: ${FRONTEND_URL}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/notification/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 3s
+      retries: 10

@@ -1,0 +1,51 @@
+@startuml
+title UC08 — Confirmation d’exécution et notifications
+
+skinparam style strictuml
+skinparam activity {
+  BackgroundColor white
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam shadowing false
+
+partition "Système" {
+  start
+  :Recevoir une exécution\n(pour un ordre existant);
+  :Mettre à jour l'état de l'ordre\n(Partiellement exécuté / Totalement exécuté);
+  :Enregistrer les détails de l'exécution\n(prix, quantité, frais);
+}
+
+partition "Système" {
+  if (Plusieurs petites exécutions\nproches dans le temps ?) then (Oui)
+    :Regrouper les exécutions\npour une seule notification;
+  else (Non)
+    :Préparer une notification simple;
+  endif
+}
+
+partition "Système" {
+  :Envoyer une notification en temps réel\nà l'application du client;
+  if (Notification reçue ?) then (Oui)
+    :Écrire dans le journal d'audit\n(date, heure, source);
+  else (Non)
+    :Réessayer l'envoi une ou deux fois;
+  endif
+}
+
+partition "Service d'email" {
+  if (Toujours pas de confirmation\naprès les réessais ?) then (Oui)
+    :Envoyer un courriel de confirmation\nau client;
+  endif
+}
+
+partition "Système" {
+  :Mettre à jour l'audit\n(enregistrement complet de la confirmation);
+}
+
+partition "Client" {
+  :Voir l'état mis à jour de l'ordre\net les détails de l'exécution;
+  stop
+}
+
+@enduml

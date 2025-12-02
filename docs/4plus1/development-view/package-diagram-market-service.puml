@@ -1,0 +1,38 @@
+@startuml
+title BrokerX - Market Service Package Diagram
+
+
+hide empty members
+skinparam linetype ortho
+
+package "com.brokerx.marketservice" as root {
+
+  package adapters {
+    package "in"  as adapters_in {
+      package forms
+    }
+    package "out" as adapters_out {
+      package persistence
+      package services
+    }
+  }
+
+  package application
+  package config
+  package domain
+
+  package ports {
+    package "in"  as ports_in {
+      package dto
+    }
+
+    package out
+  }
+}
+
+adapters -> ports
+application -> ports
+adapters -> domain
+ports -> domain
+
+@enduml

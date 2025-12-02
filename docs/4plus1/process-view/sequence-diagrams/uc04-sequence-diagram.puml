@@ -1,0 +1,54 @@
+@startuml
+
+title UC04 - Market Subscription
+
+actor "Client/Browser" as Client
+participant Gateway as "API Gateway"
+participant Web as "MarketController"
+participant Service as "MarketService"
+participant Feed as "MarketFeedPort"
+
+== Subscribe to market data ==
+Client -> Gateway: POST /market/subscribe (symbols[])
+Gateway -> Web: /market/subscribe (symbols[])
+Web -> Service: subscribe(cmd)
+
+Service -> Service: validate session and limits
+alt invalid session or limits exceeded
+  Service --> Web: SubscriptionRejected(reason)
+  Web --> Gateway: 4xx error
+  Gateway --> Client: error (cannot subscribe)
+else ok
+  Service --> Web: SubscriptionAccepted(webSocketEndpoint, symbols)
+  Web --> Gateway: 200 OK (WebSocket URL + symbols)
+  Gateway --> Client: 200 OK (WebSocket URL + symbols)
+end
+
+== Open WebSocket ==
+Client -> Gateway: WebSocket CONNECT /ws/market (token)
+Gateway -> Web: WebSocket CONNECT /ws/market
+Web -> Service: onConnect(clientId)
+
+Client -> Gateway: WebSocket SUBSCRIBE(symbols[])
+Gateway -> Web: WebSocket SUBSCRIBE(symbols[])
+Web -> Service: registerSubscription(clientId, symbols[])
+
+== Receive market updates ==
+Service -> Feed: openStream(symbols[])
+Feed --> Service: initial snapshots
+Service -> Gateway: WebSocket SNAPSHOT(symbols, prices, orderBook)
+Gateway -> Client: SNAPSHOT(...)
+
+loop while connection is open
+  Feed --> Service: update(symbol, prices, volume)
+  Service -> Gateway: WebSocket UPDATE(symbol, prices, volume)
+  Gateway -> Client: UPDATE(...)
+end
+
+== Close ==
+Client -> Gateway: WebSocket CLOSE
+Gateway -> Web: WebSocket CLOSE
+Web -> Service: unregisterSubscription(clientId)
+Service -> Service: cleanup resources
+
+@enduml

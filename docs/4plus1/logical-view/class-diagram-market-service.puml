@@ -1,0 +1,21 @@
+@startuml
+title Diagramme de classes - market-service (Domaine)
+
+left to right direction
+hide empty members
+skinparam linetype ortho
+skinparam RoundCorner 10
+
+class Instrument {
+    - symbol: String
+    - name: String
+    - lastPrice: BigDecimal
+    - tickSize: BigDecimal
+    - bandPercent: BigDecimal
+    - active: boolean
+    - createdAt: Instant
+
+    + updatePrice(newPrice: BigDecimal): void
+}
+
+@enduml

@@ -1,4 +1,4 @@
-@startuml AuthService_Package
+@startuml
 title BrokerX - Matching Service Package Diagram
 
 hide empty members
@@ -13,7 +13,7 @@ package "com.brokerx.matchingservice" as root {
     package "out" as adapters_out {
       package persistence {
         package orderworking
-        package trade
+        package transaction
       }
 
       package services

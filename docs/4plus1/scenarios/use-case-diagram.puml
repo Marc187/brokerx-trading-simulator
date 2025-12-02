@@ -7,20 +7,23 @@ skinparam defaultTextAlignment center
 skinparam defaultFontSize 13
 
 actor "Client" as Client
+actor "Service Paiement\n(simulé)" as Payment
+actor "Service Email\n(externe)" as Email
+actor "Service KYC\n(simulé)" as KYC
 
-rectangle "BrokerX" {
+rectangle "BrokerX" as brokerx{
 
   usecase "UC-01\nInscription &\nVérification d’identité" as UC01
   usecase "UC-02\nAuthentification\n& MFA" as UC02
   usecase "UC-03\nApprovisionnement\ndu portefeuille" as UC03
-  usecase "UC-04\nAbonnement aux\ndonnées de marché" as UC04
+  usecase "UC-04\nFlux de données\nde marché" as UC04
   usecase "UC-05\nPlacement d’un ordre\n(marché/limite)" as UC05
   usecase "UC-06\nModification /\nAnnulation d’un ordre" as UC06
   usecase "UC-07\nAppariement interne\n& Exécution" as UC07
   usecase "UC-08\nConfirmation\nd’exécution\n& Notifications" as UC08
 }
 
-' Liens acteurs ↔ cas d'utilisation
+
 Client --> UC01
 Client --> UC02
 Client --> UC03
@@ -29,8 +32,11 @@ Client --> UC05
 Client --> UC06
 Client --> UC08
 
+Payment --> UC03
+Email --> UC01
+KYC --> UC01
 
-' Relations entre cas d'utilisation
+
 UC05 --> UC07
 UC06 --> UC07
 UC07 --> UC08

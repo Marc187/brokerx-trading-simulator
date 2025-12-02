@@ -1,209 +1,35 @@
-@startuml BrokerX_Class
-title BrokerX Auth Service - Class Diagram (Phase 2)
+@startuml
+title Diagramme de classes - auth-service (Domaine)
 
 left to right direction
 hide empty members
 skinparam linetype ortho
 skinparam RoundCorner 10
 
-package adapters {
-    package in.web {
-        package forms {
-            class RegisterForm {}
-        }
+class Account {
+    - id: UUID
+    - email: String
+    - passwordHash: String
+    - firstName: String
+    - lastName: String
+    - status: AccountStatus
+    - activatedAt: Instant
+    - verificationToken: String
+    - verificationExpiresAt: Instant
 
-        class AuthController {
-            - accountRegistrationService: AccountRegistrationService
-            - accountLoginService: AccountLoginService
-            - cookieName: String
-        }
-    }
-
-    package out {
-        package persistence {
-            class AccountEntity {
-                + id: UUID
-                + email: String
-                + passwordHash: String
-                + firstName: String
-                + lastName: String
-                + status: String
-                + activatedAt: Instant
-                + verificationToken: String
-                + verificationExpiresAt: Instant
-
-                + fromDomain(account: Account): AccountEntity
-                + toDomain(): Account
-            }
-
-            interface AccountJpaRepository {
-                + findByEmailIgnoreCase(email: String): Optional<AccountEntity>
-                + findByVerificationToken(token: String): Optional<AccountEntity>
-            }
-
-            class AccountRepositoryAdapter {
-                - jpa: AccountJpaRepository
-            }
-        }
-
-        package security {
-            class BCryptPasswordHasher {
-                - encoder: BCryptPasswordEncoder
-            }
-
-            class JwtTokenProvider {
-                - key: SecretKey
-                - issuer: String
-                - ttlMinutes: long
-            }
-        }
-
-        package services {
-            class EmailNotificationAdapter {
-                - mailSender: JavaMailSender
-                - frontendUrl: String
-            }
-
-            class WalletServiceAdapter {
-                - webClient: WebClient
-                - tokenProvider: TokenProvider
-            }
-        }
-    }
+    + issueVerificationToken(token: String, expiresAt: Instant)
+    + createPending(email: String, passwordHash: String, firstName: String, lastName: String): Account
+    + activate(token: String)
+    + isActive(): boolean
+    + reject()
 }
 
-package application {
-    class AccountLoginServiceServiceAdapter {
-        - accountRepository: AccountRepository
-        - tokenProvider: TokenProvider
-        - passwordEncoder: PasswordEncoder
-    }
-
-    class AccountRegistrationServiceServiceAdapter {
-        - accountRepository: AccountRepository
-        - passwordEncoder: PasswordEncoder
-        - notificationPort: NotificationPort
-        - walletService: WalletServicePort
-    }
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  REJECTED
 }
-
-package config {
-    class HttpClientConfig {
-        + webClient(): WebClient
-        - bearerFromSecurityContext(): ExchangeFilterFunction
-        - currentJwtTokenValue(): String
-    }
-
-    class SecurityConfig {
-        + jwtDecoder(secret: String): JwtDecoder
-        + security(http: HttpSecurity): SecurityFilterChain
-    }
-}
-
-package domain {
-    class Account {
-        + id: UUID
-        + email: String
-        + passwordHash: String
-        + firstName: String
-        + lastName: String
-        + status: AccountStatus
-        + activatedAt: Instant
-        + verificationToken: String
-        + verificationExpiresAt: Instant
-
-        + issueVerificationToken(token: String, expiresAt: Instant)
-        + createPending(email: String, passwordHash: String, firstName: String, lastName: String): Account
-        + activate(token: String)
-        + isActive(): boolean
-        + reject()
-    }
-
-    enum AccountStatus {}
-}
-
-package ports {
-    package in {
-        package dto {
-            class AccountDTO <<record>> {}
-            class AccountLoginCommand <<record>> {}
-            class AccounLoginResult <<record>> {}
-            class AccountRegistrationCommand <<record>> {}
-        }
-
-        interface AccountLoginService {
-            + login(cmd: AccountLoginCommand): AccountLoginResult
-        }
-
-        interface AccountRegistrationService {
-            + register(command: AccountRegistrationCommand)
-            + confirmVerification(token: String): boolean
-        }
-    }
-
-    package out {
-        interface AccountRepository {
-            + save(account: Account)
-            + findByEmail(email: String): Optional<Account>
-            + findByVerificationToken(token: String): Optional<Account>
-        }
-
-        interface NotificationPort {
-            + sendVerificationEmail(email: String, verificationToken: String)
-        }
-
-        interface TokenProvider {
-            + issue(subject: String, claims: Map<String, Object>): String
-            + getSubject(token: String): String
-            + getClaims(token: String): Map<String, Object>
-        }
-
-        interface WalletServicePort {
-            + createWalletForAccount(accountId: UUID)
-        }
-    }
-}
-
-
-AuthController --> AccountRegistrationService
-AuthController --> AccountLoginService
-AuthController --> RegisterForm
-AuthController --> AccountRegistrationCommand
-AuthController --> AccountLoginCommand
-AuthController --> AccountLoginResult
-
-AccountRepositoryAdapter ..|> AccountRepository
-AccountRepositoryAdapter --> AccountJpaRepository
-AccountJpaRepository --> AccountEntity
-AccountEntity --> Account
-AccountEntity --> AccountStatus
-
-BCryptPasswordHasher ..|> PasswordEncoder
-JwtTokenProvider ..|> TokenProvider
-
-EmailNotificationAdapter ..|> NotificationPort
-EmailNotificationAdapter --> JavaMailSender
-WalletServiceAdapter ..|> WalletServicePort
-WalletServiceAdapter --> WebClient
-WalletServiceAdapter --> TokenProvider
-
-AccountLoginServiceServiceAdapter ..|> AccountLoginService
-AccountLoginServiceServiceAdapter --> AccountRepository
-AccountLoginServiceServiceAdapter --> TokenProvider
-AccountLoginServiceServiceAdapter --> PasswordEncoder
-
-AccountRegistrationServiceServiceAdapter ..|> AccountRegistrationService
-AccountRegistrationServiceServiceAdapter --> AccountRepository
-AccountRegistrationServiceServiceAdapter --> NotificationPort
-AccountRegistrationServiceServiceAdapter --> WalletServicePort
-AccountRegistrationServiceServiceAdapter --> PasswordEncoder
 
 Account --> AccountStatus
-
-AccountLoginService --> AccountLoginCommand
-AccountLoginService --> AccountLoginResult
-AccountRegistrationService --> AccountRegistrationCommand
-AccountRepository --> Account
-
 
 @enduml

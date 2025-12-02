@@ -1,0 +1,75 @@
+@startuml
+
+title UC06 - Modify / Cancel Order (Kafka + Outbox)
+
+actor Client
+participant Gateway as "API Gateway"
+participant Web as "OrderController"
+participant Service as "OrderService"
+participant OrderRepo as "OrderRepository"
+participant Wallet as "WalletService"
+participant OutboxRepo as "OutboxRepository"
+participant OutboxRelay as "OutboxRelay"
+participant Kafka as "Kafka (orders topic)"
+participant Matching as "MatchingService"
+
+== Submit modify / cancel request ==
+Client -> Gateway: POST /orders/{orderId}/actions\n(action=Cancel|Replace, newValues?)
+Gateway -> Web: /orders/{orderId}/actions(...)
+Web -> Service: modifyOrder(cmd)
+
+== Load and validate target order ==
+Service -> OrderRepo: findById(orderId)
+alt order exists and is modifiable
+  OrderRepo --> Service: Order{status=Working|PartiallyFilled}
+
+  alt action = Cancel
+    Service -> OrderRepo: updateStatus(orderId, CANCELED)
+    OrderRepo --> Service: updatedOrder
+    Service -> OutboxRepo: save(OutboxEvent{type="OrderCanceled", payload=updatedOrder})
+    OutboxRepo --> Service: outboxEvent
+    Service --> Web: CancelAccepted(updatedOrder)
+    Web --> Gateway: 200 cancel accepted
+    Gateway --> Client: 200 cancel accepted
+
+  else action = Replace
+    Service -> Service: apply new values\n(price, quantity, tif, etc.)
+    Service -> Wallet: checkPreTrade(accountId, updatedOrder)
+    alt pre-trade failed
+      Wallet --> Service: reject(reason)
+      Service --> Web: ReplaceRejected(reason)
+      Web --> Gateway: 403 replace rejected
+      Gateway --> Client: 403 replace rejected
+    else pre-trade ok
+      Wallet --> Service: ok
+      Service -> OrderRepo: save(updatedOrder)
+      OrderRepo --> Service: savedOrder
+      Service -> OutboxRepo: save(OutboxEvent{type="OrderReplaced", payload=savedOrder})
+      OutboxRepo --> Service: outboxEvent
+      Service --> Web: ReplaceAccepted(savedOrder)
+      Web --> Gateway: 200 replace accepted
+      Gateway --> Client: 200 replace accepted
+    end
+  end
+
+else order not found or not modifiable
+  OrderRepo --> Service: null or invalid status
+  Service --> Web: ModificationRejected(reason)
+  Web --> Gateway: 409 cannot modify
+  Gateway --> Client: 409 cannot modify
+end
+
+== Outbox relay publishes events ==
+OutboxRelay -> OutboxRepo: findUnpublishedEvents()
+OutboxRepo --> OutboxRelay: list of events\n(OrderCanceled / OrderReplaced)
+
+loop for each event
+  OutboxRelay -> Kafka: publish(event)
+  Kafka --> Matching: event consumed\n(update / cancel order)
+  OutboxRelay -> OutboxRepo: markAsPublished(eventId)
+end
+
+== Matching updates its book ==
+Matching -> Matching: update order book\n(remove or change order)
+
+@enduml

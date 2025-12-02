@@ -5,6 +5,8 @@ import com.brokerx.walletservice.ports.in.InstrumentService;
 import com.brokerx.walletservice.ports.in.dto.InstrumentDTO;
 import com.brokerx.walletservice.ports.out.InstrumentRepository;
 import java.util.List;
+
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,6 +19,7 @@ public class InstrumentServiceAdapter implements InstrumentService {
   }
 
   @Override
+  @Cacheable("allInstruments")
   public List<InstrumentDTO> getAllInstruments() {
     List<Instrument> instruments = instrumentRepository.findAllByActive(true);
 
@@ -24,9 +27,11 @@ public class InstrumentServiceAdapter implements InstrumentService {
   }
 
   @Override
-  public Instrument getInstrumentBySymbol(String symbol) {
-    return instrumentRepository
+  public InstrumentDTO getInstrumentBySymbol(String symbol) {
+    Instrument instrument = instrumentRepository
         .findBySymbol(symbol)
         .orElseThrow(() -> new IllegalArgumentException("Instrument not found: " + symbol));
+
+      return InstrumentDTO.fromDomain(instrument);
   }
 }

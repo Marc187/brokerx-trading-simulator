@@ -1,14 +1,18 @@
 @startuml
-title ER Diagram – SQL Schema
+title BrokerX - Diagramme d'Entités-Relations
 
+left to right direction
 hide circle
 skinparam linetype ortho
 
+' ============================
+' AUTH SERVICE
+' ============================
 
 entity "accounts" as accounts #FCE8B2 {
-  * id : UUID <<PK>>
+  id : UUID PRIMARY KEY
   --
-  email : VARCHAR(255) <<UNIQUE>>
+  email : VARCHAR(255) UNIQUE
   password_hash : VARCHAR(255)
   first_name : VARCHAR(100)
   last_name  : VARCHAR(100)
@@ -18,84 +22,123 @@ entity "accounts" as accounts #FCE8B2 {
   verification_expires_at : TIMESTAMPTZ
 }
 
-entity "wallets" as wallets #B4E0F7 {
-  * id : UUID <<PK>>
-  --
-  account_id : UUID <<FK, UNIQUE>>
-  balance : numeric(18,2) = 0.00
-  created_at : TIMESTAMPTZ = now()
-}
+' ============================
+' WALLET SERVICE
+' ============================
 
-entity "instruments" as instruments #B4E0F7 {
-  * symbol : varchar(16) <<PK>>
+entity "wallets" as wallets #B4E0F7 {
+  id : UUID PRIMARY KEY
   --
-  name : VARCHAR(64)
-  price : numeric(18,2)
-  tick_size : numeric(10,4) = 0.01
-  band_percent : numeric(5,2) = 10.00
-  active : boolean = true
-  created_at : TIMESTAMPTZ = now()
+  account_id : UUID
+  balance : NUMERIC(18,2)
+  created_at : TIMESTAMPTZ
 }
 
 entity "positions" as positions #B4E0F7 {
-  * id : UUID <<PK>>
+  id : UUID PRIMARY KEY
   --
-  account_id : UUID <<FK>>
-  symbol     : VARCHAR(16) <<FK>>
-  quantity   : bigint = 0
-  updated_at : TIMESTAMPTZ = now()
+  account_id : UUID
+  symbol     : VARCHAR(16)
+  quantity   : BIGINT
+  updated_at : TIMESTAMPTZ
 }
+
+' ============================
+' MARKET SERVICE
+' ============================
+
+entity "instruments" as instruments #F7B4B4 {
+  symbol : VARCHAR(16) PRIMARY KEY
+  --
+  name : VARCHAR(64)
+  last_price : NUMERIC(18,2)
+  tick_size : NUMERIC(10,4)
+  band_percent : NUMERIC(5,2)
+  active : BOOLEAN
+  created_at : TIMESTAMPTZ
+}
+
+' ============================
+' ORDER SERVICE
+' ============================
 
 entity "orders" as orders #BEEBC4 {
-  * id : UUID <<PK>>
+  id : UUID PRIMARY KEY
   --
   client_order_id : UUID
-  account_id : UUID <<FK>>
-  symbol : VARCHAR(16) <<FK>>
+  account_id : UUID
+  symbol : VARCHAR(16)
   side : VARCHAR(8)
   type : VARCHAR(8)
   tif  : VARCHAR(8)
-  initial_quantity : bigint
-  remaining_quantity : bigint
-  limit_price : numeric(18,2)
+  initial_quantity : BIGINT
+  remaining_quantity : BIGINT
+  limit_price : NUMERIC(18,2)
   status : VARCHAR(32)
-  created_at : TIMESTAMPTZ = now()
+  created_at : TIMESTAMPTZ
 }
 
+entity "outbox_order" as outbox_order #BEEBC4 {
+  id : UUID PRIMARY KEY
+  --
+  aggregate_id : UUID
+  event_type   : VARCHAR(64)
+  payload      : JSONB
+  created_at   : TIMESTAMPTZ
+  processed    : BOOLEAN
+}
+
+' ============================
+' MATCHING SERVICE
+' ============================
 
 entity "orders_working" as ord_work #E1C7F5 {
-  * order_id : UUID <<PK>>
+  order_id : UUID PRIMARY KEY
   --
   client_order_id : UUID
-  account_id : UUID <<FK>>
-  symbol : VARCHAR(16) <<FK>>
+  account_id : UUID
+  symbol : VARCHAR(16)
   side : VARCHAR(8)
   type : VARCHAR(8)
   tif  : VARCHAR(8)
-  initial_quantity : bigint
-  remaining_quantity : bigint
-  limit_price : numeric(18,2)
+  initial_quantity : BIGINT
+  remaining_quantity : BIGINT
+  limit_price : NUMERIC(18,2)
   status : VARCHAR(32)
-  created_at : TIMESTAMPTZ = now()
+  created_at : TIMESTAMPTZ
 }
 
-entity "trades" as trades #E1C7F5 {
-  * id : UUID <<PK>>
+entity "transactions" as trades #E1C7F5 {
+  id : UUID PRIMARY KEY
   --
-  buy_order_id  : UUID <<FK>>
-  sell_order_id : UUID <<FK>>
-  symbol        : VARCHAR(32) <<FK>>
-  price   : decimal(18,4)
-  quantity: bigint
+  buy_order_id  : UUID
+  sell_order_id : UUID
+  symbol        : VARCHAR(16)
+  price   : NUMERIC(18,2)
+  quantity: BIGINT
   traded_at: TIMESTAMPTZ
 }
 
+entity "outbox_matching" as outbox_matching #E1C7F5 {
+  id : UUID PRIMARY KEY
+  --
+  aggregate_id : UUID
+  event_type   : VARCHAR(64)
+  payload      : JSONB
+  created_at   : TIMESTAMPTZ
+  processed    : BOOLEAN
+}
+
+
+' ============================
+' RELATIONS (LOGIQUES)
+' ============================
 
 ' Accounts
 accounts ||--o| wallets : "has"
 accounts ||--o{ positions : "holds"
 accounts ||--o{ orders : "places"
-accounts ||--o{ ord_work : "working set"
+accounts ||--o{ ord_work : "working"
 
 ' Instruments
 instruments ||--o{ positions : "in"
@@ -103,12 +146,14 @@ instruments ||--o{ orders : "for"
 instruments ||--o{ ord_work : "for"
 instruments ||--o{ trades : "on"
 
-' Orders ↔ Trades
-orders ||--o{ trades : "filled by (buy/sell)"
-orders ||--|| ord_work : "snapshot"
+' Orders ↔ Trades (Buy/Sell)
+orders ||--o{ trades : "buy/sell fills"
 
-note bottom of wallets
-  ⚠️ Remarque : Les clés étrangères représentées ici ne sont
+' Matching → Orders Working
+orders ||--|| ord_work : "current\nworking copy"
+
+note right of wallets
+ Remarque : Les clés étrangères représentées ici ne sont
   pas de vraies contraintes dans la base de données.
   Elles illustrent simplement des liens logiques entre entités,
   mais chaque service possède sa propre base de données,
@@ -119,11 +164,12 @@ skinparam legendBackgroundColor #FFFFFF
 skinparam legendBorderColor #FFFFFF
 skinparam legendEntrySeparator #FFFFFF
 
-legend right
+legend top right
     <#FFFFFF,#FFFFFF>|<#FCE8B2>| Auth Service DB |
     |<#B4E0F7>     | Wallet Service DB |
     |<#BEEBC4>| Order Service DB |
     |<#E1C7F5>| Matching Service DB |
+    |<#F7B4B4>| Market Service DB |
 endlegend
 
 @enduml

@@ -1,4 +1,4 @@
-@startuml AuthService_Package
+@startuml
 title BrokerX - Wallet Service Package Diagram
 
 
@@ -15,7 +15,6 @@ package "com.brokerx.walletservice" as root {
       package persistence {
         package wallet
         package position
-        package instrument
       }
 
       package services

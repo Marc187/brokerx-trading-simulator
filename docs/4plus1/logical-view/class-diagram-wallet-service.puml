@@ -1,273 +1,34 @@
-@startuml BrokerX_Class
-title BrokerX Wallet Service - Class Diagram (Phase 2)
+@startuml
+title Diagramme de classes - wallet-service (Domaine)
 
 left to right direction
 hide empty members
 skinparam linetype ortho
 skinparam RoundCorner 10
 
-package adapters {
-    package in.web {
-        package forms {
-            class ApplyFillForm {}
-            class DepositForm {}
-        }
+class Wallet {
+    - id: UUID
+    - accountId: UUID
+    - balance: BigDecimal
+    - createdAt: Instant
 
-        class WalletController {
-            - walletService: WalletService
-
-            + createWallet(accountId: UUID): ResponseEntity
-            + getMyWallet(jwt: Jwt): ResponseEntity
-            + getWalletByAccountId(accountId: UUID): ResponseEntity
-            + deposit(req: DepositForm, jwt: Jwt): ResponseEntity
-            + settle(fillForm: ApplyFillForm)
-        }
-
-        class PositionController {
-            - positionService: PositionService
-
-            + getPortfolio(jwt: Jwt): ResponseEntity
-            + getPortfolioForAccount(accountId: UUID): ResponseEntity
-            + getPortfolioForAccount(accountId: UUID, instrumentSymbol: String): ResponseEntity
-        }
-
-        class InstrumentController {
-            - instrumentService: InstrumentService
-
-            + getAllInstruments(): ResponseEntity
-            + getInstrument(symbol: String): ResponseEntity
-        }
-    }
-
-    package out.persistence {
-        package wallet {
-            class WalletEntity {
-                + id: UUID
-                + accountId: UUID
-                + balance: BigDecimal
-                + createdAt: Instant
-
-                + fromDomain(wallet: Wallet): WalletEntity
-                + toDomain(): Wallet
-            }
-            interface WalletJpaRepository {
-                + findByAccountId(accountId: UUID): Optional<WalletEntity>
-            }
-
-            class WalletRepositoryAdapter {
-                - jpa: WalletJpaRepository
-            }
-        }
-
-        package position {
-            class PositionEntity {
-                + id: UUID
-                + accountId: UUID
-                + symbol: String
-                + quantity: BigInteger
-                + updatedAt: Instant
-
-                + fromDomain(position: Position): PositionEntity
-                + toDomain(): Position
-            }
-            interface PositionJpaRepository {
-                + findAllByAccountId(accountId: UUID): List<PositionEntity>
-                + findByAccountIdAndSymbol(accountId: UUID, symbol: String): PositionEntity
-            }
-
-            class PositionRepositoryAdapter {
-                - jpa: PositionJpaRepository
-            }
-        }
-
-        package instrument {
-            class InstrumentEntity {
-                + symbol: String
-                + name: String
-                + price: BigDecimal
-                + tickSize: BigDecimal
-                + bandPercent: BigDecimal
-                + active: boolean
-                + createdAt: Instant
-
-                + toDomain(): Instrument
-                + fromDomain(instrument: Instrument): InstrumentEntity
-            }
-
-            interface InstrumentJpaRepository {
-                + findAllByActive(active: boolean): List<InstrumentEntity>
-                + findBySymbol(symbol: String): Optional<InstrumentEntity>
-            }
-
-            class InstrumentRepositoryAdapter {
-                - jpa: InstrumentJpaRepository
-            }
-        }
-    }
-
-    class SimulatedPaymentGateway {}
+    + Wallet(id: UUID, accountId: UUID, balance: BigDecimal, createdAt: Instant)
+    + create(accountId: UUID): Wallet
+    + deposit(amount: BigDecimal): void
+    + withdraw(amount: BigDecimal): void
 }
 
-package application {
-    class WalletServiceAdapter {
-        - walletRepository: WalletRepository
-        - positionRepository: PositionRepository
-        - paymentGateway: PaymentGateway
-    }
+class Position {
+    - id: UUID
+    - accountId: UUID
+    - symbol: String
+    - quantity: BigInteger
+    - updatedAt: Instant
 
-    class PositionServiceAdapter {
-        - positionRepository: PositionRepository
-    }
-
-
-    class InstrumentServiceAdapter {
-        - instrumentRepository: InstrumentRepository
-    }
+    + addQuantity(amount: BigInteger): void
+    + subtractQuantity(amount: BigInteger): void
 }
 
-package config {
-    class SecurityConfig {
-        + jwtDecoder(secret: String): JwtDecoder
-        + security(http: HttpSecurity): SecurityFilterChain
-    }
-}
-
-package domain {
-    class Wallet {
-        + id: UUID
-        + accountId: UUID
-        + balance: BigDecimal
-        + createdAt: Instant
-
-        + create(accountId: UUID): Wallet
-        + deposit(amount: BigDecimal)
-        + withdraw(amount: BigDecimal)
-    }
-
-    class Position {
-        + id: UUID
-        + accountId: UUID
-        + symbol: String
-        + quantity: BigInteger
-        + updatedAt: Instant
-
-        + addQuantity(amount: BigInteger)
-        + subtractQuantity(amount: BigInteger)
-    }
-
-    class Instrument {
-        + symbol: String
-        + name: String
-        + price: BigDecimal
-        + tickSize: BigDecimal
-        + bandPercent: BigDecimal
-        + active: boolean
-        + createdAt: Instant
-    }
-}
-
-package ports {
-    package in {
-        package dto {
-            class InstrumentDTO <<record>> {}
-            class PositionDTO <<record>> {}
-            class WalletResponse <<record>> {}
-            class DepositFundsCommand <<record>> {}
-            class DepositResponse <<record>> {}
-        }
-
-        interface WalletService {
-            + deposit(cmd: DepositFundsCommand): BigDecimal
-            + getWalletByAccountId(accountId: UUID): Wallet
-            + createWallet(accountId: UUID): Wallet
-            + applyFill(form: ApplyFillForm)
-        }
-
-        interface PositionService {
-            + getPositions(accountId: UUID): List<Position>
-            + getPosition(accountId: UUID, symbol: String): Optional<Position>
-        }
-
-        interface InstrumentService {
-            + getAllInstruments(): List<InstrumentDTO>
-            + getInstrumentBySymbol(symbol: String): Instrument
-        }
-    }
-
-    package out {
-        interface InstrumentRepository {
-            + findAllByActive(active: boolean): List<Instrument>
-            + findBySymbol(symbol: String): Optional<Instrument>
-        }
-
-        interface PaymentGateway {
-            + authorizePayment(amount: BigDecimal): boolean
-        }
-
-        interface PositionRepository {
-            + findPositionsByAccountId(accountId: UUID): List<Position>
-            + findPositionByAccountIdAndSymbol(accountId: UUID, symbol: String): Optional<Position>
-            + save(position: Position): Position
-        }
-
-        interface WalletRepository {
-            + save(wallet: Wallet): Wallet
-            + findByAccountId(accountId: UUID): Optional<Wallet>
-        }
-    }
-}
-
-WalletController --> WalletService
-WalletController --> Wallet
-WalletController --> WalletResponse
-WalletController --> DepositForm
-WalletController --> ApplyFillForm
-WalletController --> DepositFundsCommand
-WalletController --> DepositResponse
-
-PositionController --> PositionService
-PositionController --> Position
-PositionController --> PositionDTO
-
-InstrumentController --> InstrumentService
-InstrumentController --> Instrument
-InstrumentController --> InstrumentDTO
-
-InstrumentRepositoryAdapter ..|> InstrumentRepository
-InstrumentRepositoryAdapter --> InstrumentJpaRepository
-InstrumentJpaRepository --> InstrumentEntity
-InstrumentEntity --> Instrument
-
-PositionRepositoryAdapter ..|> PositionRepository
-PositionRepositoryAdapter --> PositionJpaRepository
-PositionJpaRepository --> PositionEntity
-PositionEntity --> Position
-
-WalletRepositoryAdapter ..|> WalletRepository
-WalletRepositoryAdapter --> WalletJpaRepository
-WalletJpaRepository --> WalletEntity
-WalletEntity --> Wallet
-
-SimulatedPaymentGateway ..|> PaymentGateway
-
-WalletServiceAdapter ..|> WalletService
-WalletServiceAdapter --> WalletRepository
-WalletServiceAdapter --> PositionRepository
-WalletServiceAdapter --> PaymentGateway
-PositionServiceAdapter ..|> PositionService
-PositionServiceAdapter --> PositionRepository
-InstrumentServiceAdapter ..|> InstrumentService
-InstrumentServiceAdapter --> InstrumentRepository
-
-InstrumentService --> InstrumentDTO
-InstrumentService --> Instrument
-PositionService --> Position
-WalletService --> DepositFundsCommand
-WalletService --> Wallet
-WalletService --> ApplyFillForm
-
-WalletRepository --> Wallet
-PositionRepository --> Position
-InstrumentRepository --> Instrument
+Wallet "1" -- "0..*" Position
 
 @enduml

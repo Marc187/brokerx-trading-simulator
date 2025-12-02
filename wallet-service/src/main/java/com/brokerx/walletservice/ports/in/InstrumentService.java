@@ -8,5 +8,5 @@ public interface InstrumentService {
 
   List<InstrumentDTO> getAllInstruments();
 
-  Instrument getInstrumentBySymbol(String symbol);
+    InstrumentDTO getInstrumentBySymbol(String symbol);
 }

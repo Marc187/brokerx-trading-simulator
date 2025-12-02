@@ -1,11 +1,12 @@
 package com.brokerx.walletservice.application;
 
 import ch.qos.logback.classic.Logger;
-import com.brokerx.walletservice.adapters.in.forms.ApplyFillForm;
+import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
 import com.brokerx.walletservice.domain.Position;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.WalletService;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
+import com.brokerx.walletservice.ports.in.dto.WalletDTO;
 import com.brokerx.walletservice.ports.out.PaymentGateway;
 import com.brokerx.walletservice.ports.out.PositionRepository;
 import com.brokerx.walletservice.ports.out.WalletRepository;
@@ -61,18 +62,20 @@ public class WalletServiceAdapter implements WalletService {
 
   @Override
   @Transactional
-  public Wallet getWalletByAccountId(UUID accountId) {
+  public WalletDTO getWalletByAccountId(UUID accountId) {
     if (accountId == null) {
       throw new IllegalArgumentException("Account ID cannot be null");
     }
 
-    return ensureWallet(accountId);
+    Wallet wallet = ensureWallet(accountId);
+    return WalletDTO.fromDomain(wallet);
   }
 
   @Override
   @Transactional
-  public Wallet createWallet(UUID accountId) {
-    return ensureWallet(accountId);
+  public WalletDTO createWallet(UUID accountId) {
+      Wallet wallet = ensureWallet(accountId);
+      return WalletDTO.fromDomain(wallet);
   }
 
   @Transactional
@@ -106,12 +109,12 @@ public class WalletServiceAdapter implements WalletService {
 
   @Override
   @Transactional
-  public void applyFill(ApplyFillForm form) {
-    UUID buyerId = form.buyerAccountId();
-    UUID sellerId = form.sellerAccountId();
-    String symbol = form.symbol();
-    long quantity = form.quantity();
-    BigDecimal price = form.price();
+  public void applyFill(ApplyFillCommand applyFillCommand) {
+    UUID buyerId = applyFillCommand.buyerAccountId();
+    UUID sellerId = applyFillCommand.sellerAccountId();
+    String symbol = applyFillCommand.symbol();
+    long quantity = applyFillCommand.quantity();
+    BigDecimal price = applyFillCommand.price();
 
     // Ajust wallet funds
     BigDecimal total = price.multiply(BigDecimal.valueOf(quantity));

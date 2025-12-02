@@ -3,46 +3,58 @@
 title UC02 - Login
 
 actor "Client/Browser" as Client
+participant Gateway as "API Gateway"
 participant Web as "AuthController"
-participant Service as "AccountLoginService"
+participant Service as "AuthService"
 participant Repo as "AccountRepository"
 participant Hasher as "PasswordHasher (BCrypt)"
 participant Token as "TokenProvider (JWT)"
 participant Notif as "NotificationPort"
 
 == Submit credentials ==
-Client -> Web: POST /auth/login (email, password)
+Client -> Gateway: POST /auth/login (email, password)
+Gateway -> Web: /auth/login (email, password)
 Web -> Service: login(cmd)
 Service -> Repo: findByEmail(email)
+
 alt account exists
   Repo --> Service: Account
   Service -> Hasher: matches(rawPwd, storedHash)
+
   alt password matches
     Hasher --> Service: true
     Service -> Token: issue(accountId, roles)
     Token --> Service: jwt
     Service --> Web: LoginSuccess(jwt)
     note right of Web: set cookie/session, issue token
-    Web --> Client: 200 OK (+ Set-Cookie / Authorization)
+    Web --> Gateway: 200 OK (+ Set-Cookie / Authorization)
+    Gateway --> Client: 200 OK (+ token)
+
   else password mismatch
     Hasher --> Service: false
     Service -> Repo: incrementFailedAttempts(accountId)
     Repo --> Service: attempts count
+
     alt attempts > N
       Service -> Repo: lockAccount(accountId, lockTTL)
       Service -> Notif: sendSecurityAlert(accountId)
       Notif --> Service: accepted
       Service --> Web: LoginFailed(reason="locked")
-      Web --> Client: 423 account locked
-    else still below threshold
+      Web --> Gateway: 423 account locked
+      Gateway --> Client: 423 account locked
+
+    else below threshold
       Service --> Web: LoginFailed(reason="invalid credentials")
-      Web --> Client: 401 invalid credentials
+      Web --> Gateway: 401 invalid credentials
+      Gateway --> Client: 401 invalid credentials
     end
   end
+
 else account not found
   Repo --> Service: null
   Service --> Web: LoginFailed(reason="invalid credentials")
-  Web --> Client: 401 invalid credentials
+  Web --> Gateway: 401 invalid credentials
+  Gateway --> Client: 401 invalid credentials
 end
 
 @enduml

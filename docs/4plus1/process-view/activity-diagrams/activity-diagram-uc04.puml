@@ -1,0 +1,45 @@
+@startuml
+
+title UC04 - Abonnement aux donnees de marche
+
+partition "Client" {
+  start
+  :Ouvrir la page Marche;
+  :Selectionner un ou plusieurs symboles;
+  :Demander les donnees de marche;
+}
+
+partition "Systeme" {
+  :Verifier session;
+  if (Session valide ?) then (Oui)
+    :Ouvrir une connexion WebSocket;
+    :S'abonner aux symboles
+    auprès du MarketService;
+  else (Non)
+    :Retourner erreur
+    "session invalide/expirée";
+    stop
+  endif
+}
+
+partition "MarketService" {
+  :Envoyer snapshot initial;
+  :Envoyer mises a jour
+  en temps reel;
+}
+
+partition "Systeme" {
+  while (Connexion WebSocket ouverte ?) is (Oui)
+    :Transmettre les mises a jour
+    au Client;
+  endwhile
+  :Fermer la connexion WebSocket;
+  stop
+}
+
+partition "Client" {
+  :Afficher les cotations
+  en temps reel;
+}
+
+@enduml

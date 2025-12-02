@@ -1,0 +1,42 @@
+@startuml
+
+title UC08 - Realtime Order Notifications
+
+actor Client as "Client/Browser"
+participant Gateway as "API Gateway"
+participant Web as "NotificationController"
+participant Service as "NotificationService"
+participant Kafka as "Kafka (events topic)"
+
+== Client subscribes to notifications (WebSocket) ==
+
+Client -> Gateway: WebSocket CONNECT /ws/notifications (token)
+Gateway -> Web: WebSocket CONNECT /ws/notifications
+Web -> Service: registerConnection(accountId, sessionId)
+
+Client -> Gateway: WebSocket SUBSCRIBE(notifications)
+Gateway -> Web: WebSocket SUBSCRIBE(notifications)
+Web -> Service: enableNotifications(accountId)
+
+== NotificationService listens to order events ==
+
+Kafka -> Service: OrderEvent\n(OrderUpdated / OrderRejected / TradeCreated)
+
+Service -> Service: map event -> Notification\n(type, title, message)
+
+== Build and send notification ==
+
+alt ORDER_EXECUTED
+  Service -> Service: build Notification\n(type=ORDER_EXECUTED)
+else ORDER_PARTIALLY_FILLED
+  Service -> Service: build Notification\n(type=ORDER_PARTIALLY_FILLED)
+else ORDER_REJECTED
+  Service -> Service: build Notification\n(type=ORDER_REJECTED)
+end
+
+
+Service -> Web: pushNotification(accountId, notificationPayload)
+Web -> Gateway: WebSocket NOTIFICATION(notificationPayload)
+Gateway -> Client: WebSocket NOTIFICATION(notificationPayload)
+
+@enduml

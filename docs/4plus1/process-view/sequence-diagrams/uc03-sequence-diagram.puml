@@ -3,58 +3,71 @@
 title UC03 - Deposit Funds
 
 actor Client
-participant Web as "DepositController"
-participant Service as "DepositFundsService"
-participant Repo as "AccountRepository"
-participant Pay as "PaymentGateway"
-participant Notif as "NotificationPort"
+participant Gateway as "API Gateway"
+participant Web as "WalletController"
+participant Service as "WalletService"
+participant WalletRepo as "WalletRepository"
+participant Payment as "PaymentService"
 
 == Submit deposit request ==
-Client -> Web: POST /wallet/deposit (amount, idempotencyKey)
+Client -> Gateway: POST /wallet/deposit (amount, idempotencyKey)
+Gateway -> Web: /wallet/deposit (amount, idempotencyKey)
 Web -> Service: deposit(cmd)
 
 == Validate & pre-checks ==
-Service -> Repo: getById(clientAccountId)
-alt account active
-  Repo --> Service: Account{status=Active}
+Service -> WalletRepo: findByAccountId(clientAccountId)
+
+alt wallet exists
+  WalletRepo --> Service: Wallet{status=Active}
+
   Service -> Service: validate amount > 0, limits
   alt invalid input
     Service --> Web: ValidationErrors
-    Web --> Client: 400 invalid fields
-    return
+    Web --> Gateway: 400 invalid fields
+    Gateway --> Client: 400 invalid fields
+  else valid input
+    Service -> Service: checkIdempotency(idempotencyKey)
+    alt duplicate
+      Service --> Web: DuplicateResult(previousOutcome)
+      Web --> Gateway: 200 previous outcome
+      Gateway --> Client: 200 previous outcome
+    else first time
+      ' continue to payment
+    end
   end
-  Service -> Service: checkIdempotency(idempotencyKey)
-  alt duplicate
-    Service --> Web: DuplicateResult(previousOutcome)
-    Web --> Client: 200 previous outcome
-    return
-  end
-else account not active
-  Repo --> Service: Account{Pending|Suspended|Locked}
+
+else no wallet / inactive
+  WalletRepo --> Service: Wallet{Pending|Suspended|Locked|null}
   Service --> Web: DepositRejected(reason="status")
-  Web --> Client: 403 account not active
-  return
+  Web --> Gateway: 403 account not active
+  Gateway --> Client: 403 account not active
 end
+
 
 == Authorize payment ==
-Service -> Pay: authorizePayment(amount)
-alt authorization approved
-  Pay --> Service: authId
+Service -> Payment: authorize(amount, accountId)
+
+alt payment approved
+  Payment --> Service: approved
   Service -> Service: createDepositRecord(status=Authorized)
-else authorization declined
-  Pay --> Service: decline(reason)
+
+else payment declined
+  Payment --> Service: declined(reason)
   Service -> Service: createDepositRecord(status=Failed)
   Service --> Web: DepositFailed
-  Web --> Client: 402 payment declined
-  return
+  Web --> Gateway: 402 payment declined
+  Gateway --> Client: 402 payment declined
 end
 
-== Confirm ==
 
-Service -> Repo: creditBalance(accountId, amount)
-Repo --> Service: newBalance
+== Confirm ==
+Service -> WalletRepo: creditBalance(accountId, amount)
+WalletRepo --> Service: newBalance
+
 Service -> Service: updateDepositRecord(status=Settled)
 Service --> Web: DepositSuccess(newBalance)
-Web --> Client: 200 deposit success
+
+Web --> Gateway: 200 deposit success
+Gateway --> Client: 200 deposit success
 
 @enduml

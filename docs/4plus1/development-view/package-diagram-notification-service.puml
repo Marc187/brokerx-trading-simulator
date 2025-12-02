@@ -1,0 +1,33 @@
+@startuml
+title BrokerX - Notification Service Package Diagram
+
+
+hide empty members
+skinparam linetype ortho
+
+package "com.brokerx.notificationservice" as root {
+
+  package adapters {
+    package "in"  as adapters_in {
+      package forms
+    }
+    package "out" as adapters_out {
+      package services
+    }
+  }
+
+  package application
+  package config
+  package domain
+
+  package ports {
+    package out
+  }
+}
+
+adapters -> ports
+application -> ports
+adapters -> domain
+ports -> domain
+
+@enduml

@@ -1,105 +1,71 @@
 @startuml
-title UC-05 — Place Order (Market/Limit) with Pre-Trade Checks
 
-autonumber
-skinparam responseMessageUnderline true
-skinparam ArrowColor #333
-skinparam ParticipantBorderColor #555
-skinparam ParticipantBackgroundColor #F9F9F9
-skinparam SequenceBoxBackgroundColor #F3F7FF
-skinparam SequenceMessageAlign center
+title UC05 - Place Order (market/limit) with Kafka + Outbox
 
-actor Client as C
-participant "OrderController\n(/orders)" as OC
-participant "OrderServiceAdapter" as OS
-participant "OrderRepositoryAdapter\nadapters.out.persistence" as OR
-participant "PreTradeChecksAdapter" as PTC
-participant "WalletService (port)" as WS
-participant "MatchingServiceAdapter" as MS
+actor Client
+participant Gateway as "API Gateway"
+participant Web as "OrderController"
+participant Service as "OrderService"
+participant Wallet as "WalletService"
+participant OrderRepo as "OrderRepository"
+participant OutboxRepo as "OutboxRepository"
+participant OutboxRelay as "OutboxRelay"
+participant Kafka as "Kafka (orders topic)"
+participant Matching as "MatchingService"
 
-== Submit ==
-C -> OC : POST /orders\nAuthorization: Bearer <JWT>\nbody: OrderForm
-note right of OC
-  Spring Security injects @AuthenticationPrincipal Jwt.
-  controller extracts accountId = UUID.fromString(jwt.getSubject()).
-end note
+== Submit order request ==
+Client -> Gateway: POST /orders (symbol, side, type, qty, price, tif, clientOrderId)
+Gateway -> Web: /orders (...)
+Web -> Service: placeOrder(cmd)
 
-OC -> OS : placeOrder(orderCommand)\n(accountId, clientOrderId, symbol, side, type, tif, qty, limitPrice)
-
-== Idempotency check ==
-OS -> OR : findByAccountIdAndClientOrderId(accountId, clientOrderId)
-OR --> OS : Optional<Order>
-
-alt Existing order (idempotent hit)
-  OS --> OC : OrderResponse(existingOrder.id, existingOrder.status, null)
-  note over C,OC #EFEFEF
-    Return previous result per idempotency rule.
-  end note
-  return
-else New order
-  OS -> OS : Order.create(...)\nstatus = NEW
+== Validate and pre-trade checks ==
+Service -> Service: validate fields (symbol, qty, type, price, tif)
+alt invalid fields
+  Service --> Web: OrderRejected(reason="invalid fields")
+  Web --> Gateway: 400 invalid fields
+  Gateway --> Client: 400 invalid fields
+else fields ok
+  Service -> OrderRepo: findByClientOrderId(clientOrderId)
+  alt duplicate found
+    OrderRepo --> Service: existingOrder
+    Service --> Web: OrderAlreadyProcessed(existingOrderStatus)
+    Web --> Gateway: 200 previous result
+    Gateway --> Client: 200 previous result
+  else first time
+    OrderRepo --> Service: none
+    ' Pre-trade checks (funds / limits / positions...)
+    Service -> Wallet: checkPreTrade(accountId, orderDetails)
+    alt pre-trade failed
+      Wallet --> Service: reject(reason)
+      Service --> Web: OrderRejected(reason)
+      Web --> Gateway: 403 order rejected
+      Gateway --> Client: 403 order rejected
+    else pre-trade ok
+      Wallet --> Service: ok
+      ' Build and persist order in NEW status
+      Service -> OrderRepo: save(Order{status=NEW})
+      OrderRepo --> Service: savedOrder
+      ' Create outbox entry for event-driven flow
+      Service -> OutboxRepo: save(OutboxEvent{type="OrderCreated", payload=savedOrder})
+      OutboxRepo --> Service: outboxEvent
+      Service --> Web: OrderAccepted(savedOrderId)
+      Web --> Gateway: 201 order accepted
+      Gateway --> Client: 201 order accepted
+    end
+  end
 end
 
-== Pre-trade validation ==
-group Pre-trade checks
-  OS -> PTC : assertValid(orderCommand)
+== Outbox relay publishes to Kafka ==
+OutboxRelay -> OutboxRepo: findUnpublishedEvents()
+OutboxRepo --> OutboxRelay: list of OrderCreated events
 
-  ' Instrument lookup (price, tick, band)
-  PTC -> WS : getInstrumentBySymbol(symbol)
-  WS --> PTC : InstrumentDTO{price, tickSize, bandPercent}
-
-  alt LIMIT order
-    PTC -> PTC : validate tick size & price band\n(limitPrice within [min,max])
-  else MARKET order
-    PTC -> PTC : ensure no limitPrice provided
-  end
-
-  alt BUY
-    PTC -> WS : getBalance(accountId)
-    WS --> PTC : BigDecimal balance
-    PTC -> PTC : ensure balance >= px * qty
-  else SELL
-    PTC -> WS : getPosition(accountId, symbol)
-    WS --> PTC : PositionDTO{quantity}
-    PTC -> PTC : ensure position.qty >= qty
-  end
-
-  PTC --> OS : ok
+loop for each OrderCreated event
+  OutboxRelay -> Kafka: publish OrderCreated(orderId, data)
+  Kafka --> Matching: OrderCreated(orderId, data)
+  OutboxRelay -> OutboxRepo: markAsPublished(eventId)
 end
 
-== Persist + ACK ==
-OS -> OS : order.setStatus(ACK)
-OS -> OR : save(order)
-OR --> OS : order (ACK, id assigned)
-
-== Enqueue for matching (non-blocking) ==
-OS -> MS : enqueueForMatching(order)
-note right of MS
-  WebClient POST /matching\n(body: OrderDTO)\n.subscribe() (async)
-end note
-
-OS --> OC : OrderResponse{orderId, ACK, error=null}
-OC --> C : 200 OK + JSON
-
-== Error path (any pre-trade/runtime failure) ==
-... possible exception ...
-OS -> OS : catch (RuntimeException ex)
-OS -> OS : order.setStatus(REJECTED)
-OS -> OR : save(order)
-OR --> OS : order (REJECTED)
-OS --> OC : OrderResponse{orderId, REJECTED, ex.message}
-OC --> C : 200 OK + JSON (status=REJECTED)
-
-== Notes ==
-legend right
-  Participants
-  C = Client (Browser/App)
-  OC = REST Controller
-  OS = Application Service
-  OR = Repository Adapter (JPA)
-  PTC = Pre-trade Checks Adapter
-  WS = Wallet/Instrument Port (HTTP)
-  MS = Matching Adapter (HTTP, async)
-endlegend
+== Matching service consumes order ==
+Matching -> Matching: place order in order book\nand start matching (see UC07)
 
 @enduml

@@ -1,40 +1,39 @@
 @startuml
 
-title UC01 — Inscription & Verification d'identite
+title UC01 — Inscription & Vérification d'identité
 
 partition "Client" {
   start
   :Ouvrir la page d'inscription;
-  :Saisir email, mot de passe,
-  et donnees personnelles;
+  :Saisir email, mot de passe\net données personnelles;
 }
 
-partition "Systeme" {
-  :Valider format des champs;
-  if (Email deja utilises ?) then (Oui)
-    :Rejeter la creation;
-    :Proposer recuperation de compte;
+partition "Système" {
+  :Valider le format des champs;
+  if (Email déjà utilisé ?) then (Oui)
+    :Rejeter la création de compte;
+    :Proposer la récupération de compte;
     stop
   else (Non)
-    :Creer le compte {status = Pending};
-    :Generer lien de verification (email);
-    :Envoyer lien au Client;
+    :Créer le compte\n{status = PENDING};
+    :Générer un lien de vérification;
+    :Envoyer le lien par email;
   endif
 }
 
 partition "Client" {
-  :Cliquer le lien de verification;
+  :Cliquer sur le lien de vérification;
 }
 
-partition "Systeme" {
-  if (Lien/token valide et non expire ?) then (Oui)
-    :Activer le compte {status = Active};
-    :Journaliser audit;
-    :Notifier succes d'inscription;
+partition "Système" {
+  if (Lien / token valide\net non expiré ?) then (Oui)
+    :Activer le compte\n{status = ACTIVE};
+    :Journaliser dans l'audit;
+    :Notifier le succès de l'inscription;
     stop
   else (Non)
-    :Maintenir {status = Pending};
-    :Programmer rappel / expiration apres X jours;
+    :Maintenir le compte\n{status = PENDING};
+    :Notifier l'échec de la vérification;
     stop
   endif
 }

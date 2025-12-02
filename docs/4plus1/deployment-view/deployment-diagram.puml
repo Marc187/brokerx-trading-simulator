@@ -3,39 +3,46 @@ title BrokerX – Deployment Diagram (Docker Compose on Ubuntu VM)
 
 
 
-actor "User / Browser" as user
+actor "User" as user
 
-cloud "Internet" as internet
+node "Browser\n(JavaScript Runtime)" as internet
 cloud "SMTP Server\n(External, JavaMailSender target)" as smtp
 
 cloud "CI/CD System\n(GitHub Actions / Runner)" as cicd
 
 node "Ubuntu Linux VM" as vm {
     node "Docker Engine" as docker {
-        node "Docker Compose Stack\n(project: brokerx)" as stack {
+        frame "Docker Network: public" as pubnet {
+            node "Web Application\n(React/Vite)\nContainer: frontend:80" as fe
 
-            frame "Docker Network: public" as pubnet {
-                node "Web Application\n(React/Vite)\nContainer: frontend:80" as fe
+            node "API Gateway\n(Spring Boot)\nContainer: api-gateway:8080" as apigw
 
-                node "API Gateway\n(Spring Boot)\nContainer: api-gateway:8080" as apigw
-            }
+            node "Grafana\n(Container: grafana:3000)" as grafana
+        }
 
-            frame "Docker Network: internal (bridge)" as net {
+        frame "Docker Network: internal (bridge)" as net {
+            node "Prometheus\n(Container: prometheus:9090)" as prometheus
 
-                node "Nginx Reverse Proxy\n(Container: nginx-proxy:5000)" as nginx
+            node "Nginx Reverse Proxy\n(Container: nginx-proxy:5000)" as nginx
 
-                node "Auth Service\n(Spring Boot)\nContainer: auth-service:8080" as auth
-                database "Auth DB\n(PostgreSQL)\nContainer: auth-db:5432" as authdb
+            node "Auth Service\n(Spring Boot)\nContainer: auth-service:8080" as auth
+            database "Auth DB\n(PostgreSQL)\nContainer: auth-db:5432" as authdb
 
-                node "Order Service\n(Spring Boot)\nContainer: order-service:8080" as order
-                database "Order DB\n(PostgreSQL)\nContainer: order-db:5432" as orderdb
+            node "Order Service\n(Spring Boot)\nContainer: order-service:8080" as order
+            database "Order DB\n(PostgreSQL)\nContainer: order-db:5432" as orderdb
 
-                node "Wallet Service\n(Spring Boot)\nContainer: wallet-service:8080" as wallet
-                database "Wallet DB\n(PostgreSQL)\nContainer: wallet-db:5432" as walletdb
+            node "Wallet Service\n(Spring Boot)\nContainer: wallet-service:8080" as wallet
+            database "Wallet DB\n(PostgreSQL)\nContainer: wallet-db:5432" as walletdb
 
-                node "Matching Service\n(Spring Boot)\nContainer: matching-service:8080" as matching
-                database "Matching DB\n(PostgreSQL)\nContainer: matching-db:5432" as matchdb
-            }
+            node "Matching Service\n(Spring Boot)\nContainer: matching-service:8080" as matching
+            database "Matching DB\n(PostgreSQL)\nContainer: matching-db:5432" as matchdb
+
+            node "Market Service\n(Spring Boot)\nContainer: market-service:8080" as market
+            database "Market DB\n(PostgreSQL)\nContainer: market-db:5432" as marketdb
+
+            node "Notification Service\n(Spring Boot)\nContainer: notification-service:8080" as notif
+
+            queue "Kafka Broker\n(Container: kafka:9092)" as kafka
         }
     }
 }
@@ -47,20 +54,30 @@ fe --> apigw : HTTP
 apigw --> nginx : HTTP (proxied traffic)
 nginx --> auth : /api/v1/auth/**
 nginx --> order : /api/v1/orders/**
-nginx --> wallet : /api/v1/wallets/**\n/api/v1/positions/**\n/api/v1/instruments/**
+nginx --> wallet : /api/v1/wallets/**\n/api/v1/positions/**
 nginx --> matching : /api/v1/matching/**
-
+nginx --> market : /api/v1/market/**
 
 auth --> authdb : JDBC
 order --> orderdb : JDBC
 wallet --> walletdb : JDBC
 matching --> matchdb : JDBC
+market --> marketdb : JDBC
+
+kafka <--> order  : publishes/consumes events
+kafka <--> matching : publishes/consumes events
+kafka --> notif : consumes events
 
 auth ..> smtp : SMTP\n(JavaMailSender)
+notif ..> smtp : SMTP\n(JavaMailSender)
 
-cicd ..> vm : SSH / Self-hosted Runner\n(git pull, docker compose up -d)
+cicd ..> vm : SSH / Self-hosted Runner\n(deployment)
 
-note right of auth
+grafana --> prometheus : fetches metrics
+internet --> grafana : HTTP
+internet <-- market : WebSocket\n(real-time market data)
+
+note right of notif
     Each microservice
     can be replicated horizontally across
     multiple containers for load balancing

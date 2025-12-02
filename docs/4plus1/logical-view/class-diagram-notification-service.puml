@@ -1,0 +1,25 @@
+@startuml
+title Diagramme de classes - notification-service (Domaine)
+
+left to right direction
+hide empty members
+skinparam linetype ortho
+skinparam RoundCorner 10
+
+class Notification {
+    - accountId: UUID
+    - type: NotificationType
+    - title: String
+    - message: String
+    - createdAt: Instant
+}
+
+enum NotificationType {
+    ORDER_EXECUTED
+    ORDER_PARTIALLY_FILLED
+    ORDER_REJECTED
+}
+
+Notification --> NotificationType
+
+@enduml

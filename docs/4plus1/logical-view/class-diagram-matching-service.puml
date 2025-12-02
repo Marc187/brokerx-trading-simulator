@@ -1,222 +1,73 @@
-@startuml BrokerX_Class
-title BrokerX Matching Service - Class Diagram (Phase 2)
+@startuml
+title Diagramme de classes - matching-service (Domaine)
 
 left to right direction
 hide empty members
-skinparam linetype ortho
+
 skinparam RoundCorner 10
 
-package adapters {
-    package in.web {
-        class MatchingController {
-            - matchingService: MatchingService
-            + accept(order: OrderDTO)
-        }
-    }
+class OrderWorking {
+    - orderId: UUID
+    - clientOrderId: UUID
+    - accountId: UUID
+    - symbol: String
+    - side: Side
+    - type: OrderType
+    - tif: TIF
+    - initialQuantity: long
+    - remainingQuantity: long
+    - limitPrice: BigDecimal
+    - status: OrderStatus
+    - createdAt: Instant
 
-    package out {
-        package persistence {
-            package orderworking {
-                class OrderWorkingEntity {
-                    + orderId: UUID
-                    + clientOrderId: UUID
-                    + accountId: UUID
-                    + symbol: String
-                    + side: Side
-                    + type: OrderType
-                    + tif: TIF
-                    + initialQuantity: long
-                    + remainingQuantity: long
-                    + limitPrice: BigDecimal
-                    + status: OrderStatus
-                    + createdAt: Instant
-
-                    + toDomain(): OrderWorking
-                    + fromDomain(domain: OrderWorking): OrderWorkingEntity
-                }
-
-                interface OrderWorkingJpaRepository {
-                    + lockBestAskUpToPrice(symbol: String, maxPrice: BigDecimal): Optional<OrderWorkingEntity>
-                    + lockBestAskAny(symbol: String): Optional<OrderWorkingEntity>
-                    + lockBestBidDownToPrice(symbol: String, minPrice: BigDecimal): Optional<OrderWorkingEntity>
-                    + lockBestBidAny(symbol: String): Optional<OrderWorkingEntity>
-                }
-
-                class OrderWorkingRepositoryAdapter {
-                    - jpa: OrderWorkingJpaRepository
-                }
-            }
-
-            package trade {
-                class TradeEntity {
-                    + id: UUID
-                    + buyOrderId: UUID
-                    + sellOrderId: UUID
-                    + symbol: String
-                    + price: BigDecimal
-                    + quantity: Long
-                    + tradedAt: Instant
-
-                    + toDomain(): Trade
-                    + fromDomain(trade: Trade): TradeEntity
-                }
-
-                interface TradeJpaRepository {}
-
-                class TradeRepositoryAdapter {
-                    - jpa: TradeJpaRepository
-                }
-
-            }
-        }
-
-        class OrderServiceAdapter {}
-        class WalletServiceAdapter {}
-    }
+    + applyFill(executedQuantity: long)
 }
 
-package application {
-    class MatchingServiceAdapter {
-        - orderWorkingRepository: OrderWorkingRepository
-        - tradeRepository: TradeRepository
-        - orderService: OrderService
-        - walletService: WalletService
+class Trade {
+    - id: UUID
+    - buyOrderId: UUID
+    - sellOrderId: UUID
+    - symbol: String
+    - price: BigDecimal
+    - quantity: long
+    - tradedAt: Instant
 
-        + accept(orderDTO: OrderDTO)
-    }
+    + create(...): Trade
 }
 
-package config {
-    class HttpClientConfig {
-        + webClient(): WebClient
-        - bearerFromSecurityContext(): ExchangeFilterFunction
-        - currentJwtTokenValue(): String
-    }
-
-    class SecurityConfig {
-        + jwtDecoder(secret: String): JwtDecoder
-        + security(http: HttpSecurity): SecurityFilterChain
-    }
+enum OrderStatus {
+    NEW
+    ACK
+    REJECTED
+    WORKING
+    PARTIALLY_FILLED
+    FILLED
+    CANCELED
 }
 
-package domain {
-    class OrderWorking {
-        + orderId: UUID
-        + clientOrderId: UUID
-        + accountId: UUID
-        + symbol: String
-        + side: Side
-        + type: OrderType
-        + tif: TIF
-        + initialQuantity: long
-        + remainingQuantity: long
-        + limitPrice: BigDecimal
-        + status: OrderStatus
-        + createdAt: Instant
-
-        + applyFill(executedQuantity: long)
-    }
-
-    class Trade {
-        + id: UUID
-        + buyOrderId: UUID
-        + sellOrderId: UUID
-        + symbol: String
-        + price: BigDecimal
-        + quantity: Long
-        + tradedAt: Instant
-
-        + create(...): Trade
-    }
-
-    enum OrderStatus {}
-    enum OrderType {}
-    enum Side {}
-    enum TIF {}
+enum Side {
+    BUY
+    SELL
 }
 
-package ports {
-    package in {
-        package dto {
-            class OrderDTO <<record>> {}
-            class ApplyFillRequest <<record>> {}
-        }
-
-        interface MatchingService {
-            + accept(orderDTO: OrderDTO)
-        }
-
-    }
-
-    package out {
-        interface OrderService {
-            + sendExecutionReport(orderId: UUID, tradeId: UUID, price: BigDecimal, quantity: long, remainingQuantity: long, newStatus: OrderStatus)
-            + updateOrderStatus(orderId: UUID, newStatus: OrderStatus)
-        }
-
-        interface WalletService {
-            + applyFill(trade: Trade, buyerAccountId: UUID, sellerAccountId: UUID)
-        }
-
-        interface TradeRepository {
-            + save(trade: Trade): Trade
-        }
-
-        interface OrderWorkingRepository {
-            + save(orderWorking: OrderWorking): OrderWorking
-            + lockBestAskUpToPrice(symbol: String, maxPrice: BigDecimal): Optional<OrderWorking>
-            + lockBestAskAny(symbol: String): Optional<OrderWorking>
-            + lockBestBidDownToPrice(symbol: String, minPrice: BigDecimal): Optional<OrderWorking>
-            + lockBestBidAny(symbol: String): Optional<OrderWorking>
-        }
-    }
+enum OrderType {
+    MARKET
+    LIMIT
 }
 
-MatchingController --> MatchingService
-MatchingController --> OrderDTO
+enum TIF {
+    DAY
+    IOC
+    FOK
+}
 
-OrderWorkingJpaRepository --> OrderWorkingEntity
-OrderWorkingRepositoryAdapter ..|> OrderWorkingRepository
-OrderWorkingRepositoryAdapter --> OrderWorkingJpaRepository
 
-TradeJpaRepository --> TradeEntity
-TradeRepositoryAdapter ..|> TradeRepository
-TradeRepositoryAdapter --> TradeJpaRepository
-
-TradeEntity --> Trade
-OrderWorkingEntity --> OrderWorking
-OrderWorkingEntity --> Side
-OrderWorkingEntity --> OrderType
-OrderWorkingEntity --> TIF
-OrderWorkingEntity --> OrderStatus
-
-OrderServiceAdapter ..|> OrderService
-WalletServiceAdapter ..|> WalletService
-
-MatchingServiceAdapter ..|> MatchingService
-MatchingServiceAdapter --> OrderWorkingRepository
-MatchingServiceAdapter --> TradeRepository
-MatchingServiceAdapter --> OrderService
-MatchingServiceAdapter --> WalletService
-MatchingServiceAdapter --> OrderDTO
-MatchingServiceAdapter --> OrderWorking
-MatchingServiceAdapter --> Trade
-
+' === Relations in the domain ===
 OrderWorking --> Side
 OrderWorking --> OrderType
 OrderWorking --> TIF
 OrderWorking --> OrderStatus
 
-
-OrderDTO --> Side
-OrderDTO --> OrderType
-OrderDTO --> TIF
-OrderDTO --> OrderStatus
-
-MatchingService --> OrderDTO
-OrderWorkingRepository --> OrderWorking
-OrderService --> OrderStatus
-WalletService --> Trade
-
+Trade --> Side
 
 @enduml

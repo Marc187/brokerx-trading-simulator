@@ -1,17 +1,18 @@
 package com.brokerx.walletservice.ports.in;
 
-import com.brokerx.walletservice.adapters.in.forms.ApplyFillForm;
-import com.brokerx.walletservice.domain.Wallet;
+import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
+import com.brokerx.walletservice.ports.in.dto.WalletDTO;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
 public interface WalletService {
   BigDecimal deposit(DepositFundsCommand cmd);
 
-  Wallet getWalletByAccountId(UUID accountId);
+  WalletDTO getWalletByAccountId(UUID accountId);
 
-  Wallet createWallet(UUID accountId);
+  WalletDTO createWallet(UUID accountId);
 
-  void applyFill(ApplyFillForm form);
+  void applyFill(ApplyFillCommand applyFillCommand);
 }

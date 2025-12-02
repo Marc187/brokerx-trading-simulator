@@ -8,55 +8,43 @@ hide circle
 class Account {
   id: UUID
   email: String
-  status: AccountStatus
-  balance: Money
-}
-
-enum AccountStatus {
-  Pending
-  Active
-  Suspended
+  status: String
+  balance: float
 }
 
 class Wallet {
   id: UUID
   walletId: UUID
-  amount: Money
+  amount: float
 }
 
+class Position {
+  id: UUID
+  accountId: UUID
+  symbol: String
+  quantity: float
+}
 
 class Transaction {
   id: UUID
-  amount: Money
-  timestamp: Instant
+  amount: float
+  timestamp: Time
 }
 
 class Order {
   id: UUID
   accountId: UUID
-  type: OrderType
-  amount: Money
-  status: OrderStatus
+  type: string
+  amount: String
+  status: String
 }
-
-enum OrderType {
-  Buy
-  Sell
-}
-
-enum OrderStatus {
-  Pending
-  Filled
-  Cancelled
-}
-
 
 Account "1" -- "0..*" Wallet
-Account "1" -- "1" Transaction
+Wallet "1" -- "0..*" Transaction
 Account "1" -- "0..*" Order
+Account "1" -- "0..*" Position : appartient à >
 
-Order -- OrderStatus
-Order -- OrderType
-Transaction -- TransactionType
-Account -- AccountStatus
+Position -- Order : mise à jour après >
+Position -- Transaction : impactée par >
+
 @enduml

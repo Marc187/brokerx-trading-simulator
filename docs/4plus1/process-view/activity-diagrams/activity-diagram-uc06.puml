@@ -1,0 +1,60 @@
+@startuml
+title UC06 — Modification / Annulation d'un ordre
+
+skinparam style strictuml
+skinparam activity {
+    BackgroundColor white
+    BorderColor #555555
+    ArrowColor #555555
+}
+skinparam shadowing false
+
+partition "Client" {
+    start
+    :Afficher la liste des ordres « Working »;
+    :Sélectionner un ordre;
+    :Choisir action\nCancel ou Replace;
+    if (Replace ?) then (Oui)
+        :Saisir nouvelles valeurs\n(quantité, prix...);
+    endif
+    :Envoyer requête Cancel/Replace;
+}
+
+partition "API — Service Ordres" {
+    :Recevoir la requête Cancel/Replace;
+    :Rechercher l'ordre par ID / clientOrderId;
+
+    if (Ordre trouvé et modifiable\n(Working / partiellement exécuté) ?) then (Oui)
+        :Verrouiller l'ordre\n(optimiste/pessimiste);
+
+        if (Type = Replace ?) then (Oui)
+            :Appliquer les nouvelles valeurs\n(quantité, prix...);
+            :Effectuer contrôles pré-trade\nsur l'ordre modifié;
+            if (Contrôles pré-trade OK ?) then (Oui)
+                :Mettre à jour l'ordre + audit;
+                :Notifier moteur d'appariement\n(modification d'ordre);
+                :Envoyer Replace ACK au Client;
+            else (Non)
+                :Journaliser + envoyer Reject;
+            endif
+        else (Non) ' Cancel
+            :Marquer l'ordre comme Cancelled;
+            :Notifier moteur d'appariement\n(retrait du carnet);
+            :Journaliser + envoyer Cancel ACK;
+        endif
+
+    else (Non)
+        :Envoyer Reject\n(ordre déjà exécuté/annulé ou introuvable);
+    endif
+}
+
+partition "Moteur d’appariement" {
+    :Mettre à jour le carnet d’ordres\n(modifier ou retirer l'ordre);
+}
+
+partition "Client" {
+    :Afficher le nouvel état de l'ordre\n(Working modifié ou Cancelled / Reject);
+    stop
+}
+
+@enduml

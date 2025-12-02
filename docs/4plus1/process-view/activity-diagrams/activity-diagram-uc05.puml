@@ -17,64 +17,38 @@ partition "Client" {
 
 partition "API — Service Ordres" {
     :Recevoir la requête;
-    :Normaliser/Valider données;
-    if (Données du formulaire valides) then (Oui)
+    :Normaliser / valider données;
+
+    if (Données du formulaire valides ?) then (Oui)
         if (Idempotency-Key / clientOrderId connu ?) then (Oui)
             :Renvoyer le résultat précédent (ACK/Reject);
             stop
         else (Non)
-            :Construire le contexte (utilisateur,\nportefeuille, instrument);
+            :Construire le contexte\n(utilisateur, portefeuille, instrument);
         endif
     else (Non)
-        :Renvoyer le message d'erreur à l'utilisateur;
+        :Renvoyer message d'erreur au Client;
         stop
     endif
-}
 
-partition "Pré-trade & Risque" {
-    if (Pouvoir d'achat suffisant ?) then (Non)
-        :REJET — marge insuffisante;
-        partition "API — Service Ordres" {
-            :Journaliser (audit) + retourner Reject;
-            stop
-        }
-    else (Oui)
-        if (Règles de prix respectées\n(bandes, tick size, prix requis si Limite) ?) then (Non)
-            :REJET — prix invalide;
-            partition "API — Service Ordres" {
-                :Journaliser (audit) + retourner Reject;
-                stop
-            }
-        else (Oui)
-            if (Limites utilisateur (qty max / notionnel) respectées ?) then (Non)
-                :REJET — limites dépassées;
-                partition "API — Service Ordres" {
-                    :Journaliser (audit) + retourner Reject;
-                    stop
-                }
-            else (Oui)
-                if (Sanity checks (qty>0, instrument actif) OK ?) then (Non)
-                    :REJET — données invalides;
-                    partition "API — Service Ordres" {
-                        :Journaliser (audit) + retourner Reject;
-                        stop
-                    }
-                else (Oui)
-                    :Contrôles pré-trade OK;
-                endif
-            endif
+    :Effectuer contrôles pré-trade\n(marge, prix, limites, instrument actif...);
 
-        endif
+    if (Contrôles pré-trade OK ?) then (Oui)
+        :Pré-trade réussi;
+    else (Non)
+        :Journaliser (audit) + retourner Reject;
+        stop
     endif
-}
 
-partition "API — Service Ordres" {
-    :Attribuer OrderID;\nPersister l'ordre + trace d'audit;
-    if (Type d'ordre ?) then (Marché)
+    :Attribuer OrderID;
+    :Persister l'ordre + trace d'audit;
+
+    if (Type d'ordre = Marché ?) then (Oui)
         :Routage immédiat;
-    else (Limite)
-        :Routage standard;
+    else (Non)
+        :Routage standard (Limite);
     endif
+
     :Acheminer vers moteur d’appariement;
     :ACK (Accept) → Client;
 }
