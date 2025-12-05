@@ -23,7 +23,7 @@ public class EmailNotificationAdapter implements NotificationPort {
   @Override
   public void sendVerificationEmail(String email, String verificationToken) {
     SimpleMailMessage message = new SimpleMailMessage();
-    String link = frontendUrl + "/verify-email?token=" + verificationToken;
+    String link = frontendUrl + "verify-email?token=" + verificationToken;
 
     message.setTo(email);
     message.setSubject("Broker X - Email Verification");

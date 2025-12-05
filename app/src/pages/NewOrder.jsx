@@ -25,7 +25,7 @@ export default function NewOrder() {
         const fetchInstruments = async () => {
             try {
                 setLoading(true);
-                const res = await fetch(`${API_URL}/wallets/instruments`, {
+                const res = await fetch(`${API_URL}/instruments`, {
                     headers: {
                         "Authorization": `Bearer ${token}`,
                         "Content-Type": "application/json",
