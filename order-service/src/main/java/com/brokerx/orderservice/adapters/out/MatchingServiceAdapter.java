@@ -27,6 +27,6 @@ public class MatchingServiceAdapter implements MatchingService {
         .retrieve()
         .toBodilessEntity()
         .timeout(Duration.ofSeconds(5))
-        .then();
+        .block(Duration.ofSeconds(5));
   }
 }

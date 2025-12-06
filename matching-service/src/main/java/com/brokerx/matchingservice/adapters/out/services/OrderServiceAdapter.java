@@ -37,7 +37,7 @@ public class OrderServiceAdapter implements OrderService {
         .retrieve()
         .toBodilessEntity()
         .timeout(Duration.ofSeconds(5))
-        .then();
+        .block(Duration.ofSeconds(5));
   }
 
   @Override
@@ -50,7 +50,7 @@ public class OrderServiceAdapter implements OrderService {
         .retrieve()
         .toBodilessEntity()
         .timeout(Duration.ofSeconds(5))
-        .then();
+        .block(Duration.ofSeconds(5));
   }
 
   public record StatusUpdateRequest(OrderStatus status) {}

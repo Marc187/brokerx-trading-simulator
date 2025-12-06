@@ -110,7 +110,7 @@ export default function NewOrder() {
 
             console.log(json)
 
-            if (json?.status && json.status !== "ACK" && json.status !== "NEW") {
+            if (json?.status && json.status !== "WORKING" && json.status !== "NEW") {
                 const reason = json.reason || "Order was rejected by the server.";
                 throw new Error(reason);
             }

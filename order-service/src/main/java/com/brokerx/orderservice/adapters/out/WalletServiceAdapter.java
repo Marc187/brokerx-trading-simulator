@@ -32,7 +32,7 @@ public class WalletServiceAdapter implements WalletService {
   public InstrumentDTO getInstrumentBySymbol(String symbol) {
     return webClient
         .get()
-        .uri(uri -> uri.path("/wallets/instruments/{symbol}").build(symbol))
+        .uri(uri -> uri.path("/instruments/{symbol}").build(symbol))
         .retrieve()
         .bodyToMono(InstrumentDTO.class)
         .block();

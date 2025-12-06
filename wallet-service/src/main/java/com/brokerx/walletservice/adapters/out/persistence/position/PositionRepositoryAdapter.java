@@ -24,10 +24,11 @@ public class PositionRepositoryAdapter implements PositionRepository {
         .collect(Collectors.toList());
   }
 
-  @Override
-  public Optional<Position> findPositionByAccountIdAndSymbol(UUID accountId, String symbol) {
-    return Optional.ofNullable(jpa.findByAccountIdAndSymbol(accountId, symbol).toDomain());
-  }
+    @Override
+    public Optional<Position> findPositionByAccountIdAndSymbol(UUID accountId, String symbol) {
+        PositionEntity entity = jpa.findByAccountIdAndSymbol(accountId, symbol);
+        return Optional.ofNullable(entity).map(PositionEntity::toDomain);
+    }
 
   @Override
   public Position save(Position position) {

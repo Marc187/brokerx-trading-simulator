@@ -93,10 +93,13 @@ public class PreTradeChecksAdapter implements PreTradeChecks {
     }
   }
 
-  private boolean tickOk(BigDecimal p, BigDecimal tick) {
-    var units = p.divide(tick, 8, RoundingMode.HALF_UP);
-    return units.stripTrailingZeros().scale() == 0;
-  }
+    private boolean tickOk(BigDecimal p, BigDecimal tick) {
+        if (tick == null || tick.compareTo(BigDecimal.ZERO) == 0) return false;
+
+        BigDecimal[] divRem = p.divideAndRemainder(tick);
+        return divRem[1].compareTo(BigDecimal.ZERO) == 0;
+    }
+
 
   private static void fail(String code) {
     throw new PreTradeException(code);

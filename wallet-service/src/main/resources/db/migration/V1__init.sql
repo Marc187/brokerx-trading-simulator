@@ -17,7 +17,7 @@ CREATE TABLE instruments
     symbol       VARCHAR(16)    NOT NULL PRIMARY KEY,
     name         VARCHAR(64)    NOT NULL,
     price        NUMERIC(18, 2) NOT NULL CHECK (price >= 0),
-    tick_size    NUMERIC(10, 4) NOT NULL DEFAULT 0.01 CHECK (tick_size > 0),
+    tick_size    NUMERIC(10, 2) NOT NULL DEFAULT 0.01 CHECK (tick_size > 0),
     band_percent NUMERIC(5, 2)  NOT NULL DEFAULT 10.00 CHECK (band_percent > 0),
     active       BOOLEAN        NOT NULL DEFAULT TRUE,
     created_at   TIMESTAMPTZ    NOT NULL DEFAULT now()
@@ -35,7 +35,8 @@ CREATE TABLE positions
 
 
 INSERT INTO wallets (id, account_id, balance)
-VALUES ('44444444-4444-4444-4444-444444444444', '44444444-4444-4444-4444-444444444444', 500);
+VALUES ('44444444-4444-4444-4444-444444444444', '44444444-4444-4444-4444-444444444444', 500),
+       ('55555555-5555-5555-5555-555555555555', '55555555-5555-5555-5555-555555555555', 200);
 
 INSERT INTO instruments (symbol, name, price, tick_size, band_percent, active)
 VALUES ('AAPL', 'Apple Inc.', 175.00, 0.01, 10.00, TRUE),

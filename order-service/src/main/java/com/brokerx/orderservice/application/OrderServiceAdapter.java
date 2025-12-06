@@ -32,45 +32,47 @@ public class OrderServiceAdapter implements OrderService {
     this.matchingService = matchingService;
   }
 
-  @Transactional
-  @Override
-  public OrderResponse placeOrder(OrderCommand orderCommand) {
+    @Override
+    public OrderResponse placeOrder(OrderCommand orderCommand) {
 
-    // Idempotency
-    Optional<Order> existingOrder =
-        orderRepository.findByAccountIdAndClientOrderId(
-            orderCommand.accountId(), orderCommand.clientOrderId());
-    if (existingOrder.isPresent()) {
-      Order order = existingOrder.get();
-      return new OrderResponse(order.getId(), order.getStatus(), null);
+        // Idempotency
+        Optional<Order> existingOrder =
+                orderRepository.findByAccountIdAndClientOrderId(
+                        orderCommand.accountId(), orderCommand.clientOrderId());
+        if (existingOrder.isPresent()) {
+            Order order = existingOrder.get();
+            return new OrderResponse(order.getId(), order.getStatus(), null);
+        }
+
+        Order order =
+                Order.create(
+                        orderCommand.clientOrderId(),
+                        orderCommand.accountId(),
+                        orderCommand.symbol(),
+                        orderCommand.side(),
+                        orderCommand.orderType(),
+                        orderCommand.tif(),
+                        orderCommand.quantity(),
+                        orderCommand.limitPrice());
+
+        try {
+            preTradeChecks.assertValid(orderCommand);
+
+            order.setStatus(OrderStatus.WORKING);
+            order = orderRepository.save(order);
+
+            // Now DB row exists, we can safely call matching
+            matchingService.enqueueForMatching(order);
+
+            return new OrderResponse(order.getId(), order.getStatus(), null);
+
+        } catch (RuntimeException ex) {
+            order.setStatus(OrderStatus.REJECTED);
+            order = orderRepository.save(order);
+            return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
+        }
     }
 
-    Order order =
-        Order.create(
-            orderCommand.clientOrderId(),
-            orderCommand.accountId(),
-            orderCommand.symbol(),
-            orderCommand.side(),
-            orderCommand.orderType(),
-            orderCommand.tif(),
-            orderCommand.quantity(),
-            orderCommand.limitPrice());
-
-    try {
-      preTradeChecks.assertValid(orderCommand);
-
-      order.setStatus(OrderStatus.ACK);
-      order = orderRepository.save(order);
-
-      matchingService.enqueueForMatching(order);
-
-      return new OrderResponse(order.getId(), order.getStatus(), null);
-    } catch (RuntimeException ex) {
-      order.setStatus(OrderStatus.REJECTED);
-      order = orderRepository.save(order);
-      return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
-    }
-  }
 
   @Override
   public List<OrderDTO> getOrdersForAccountId(UUID accountId) {
@@ -109,4 +111,5 @@ public class OrderServiceAdapter implements OrderService {
     order.setRemainingQuantity(report.remainingQuantity());
     orderRepository.save(order);
   }
+
 }

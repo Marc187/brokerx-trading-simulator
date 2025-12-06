@@ -13,12 +13,12 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
   @Query(
       value =
           """
-      SELECT * FROM order_book_working
+      SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'SELL'
         AND status = 'WORKING'
-        AND price <= :maxPrice
-      ORDER BY price ASC, created_at ASC
+        AND limit_price <= :maxPrice
+      ORDER BY limit_price ASC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
       """,
@@ -30,11 +30,11 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
   @Query(
       value =
           """
-      SELECT * FROM order_book_working
+      SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'SELL'
         AND status = 'WORKING'
-      ORDER BY price ASC, created_at ASC
+      ORDER BY limit_price ASC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
       """,
@@ -45,12 +45,12 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
   @Query(
       value =
           """
-      SELECT * FROM order_book_working
+      SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'BUY'
         AND status = 'WORKING'
-        AND price >= :minPrice
-      ORDER BY price DESC, created_at ASC
+        AND limit_price >= :minPrice
+      ORDER BY limit_price DESC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
       """,
@@ -62,11 +62,11 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
   @Query(
       value =
           """
-      SELECT * FROM order_book_working
+      SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'BUY'
         AND status = 'WORKING'
-      ORDER BY price DESC, created_at ASC
+      ORDER BY limit_price DESC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
       """,
