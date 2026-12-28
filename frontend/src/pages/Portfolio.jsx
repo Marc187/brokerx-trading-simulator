@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
+import QuoteChart from "@/components/QuoteChart";
 import { API_URL } from "@/config";
 
 const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
@@ -10,6 +11,7 @@ export default function Portfolio() {
   const { token } = useAuth();
   const market = useLocation().pathname === "/market";
   const [data, setData] = useState(null);
+  const [stale, setStale] = useState(false);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
 
@@ -26,13 +28,28 @@ export default function Portfolio() {
         : "Could not retrieve " + path.split("/")[1] + ".");
       return response.json();
     }
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const instruments = await load("/instruments");
+        if (!controller.signal.aborted) {
+          setData(previous => previous ? {...previous, instruments} : previous);
+          setStale(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) setStale(true);
+      } finally { busy = false; }
+    }, 5000);
+    setStale(false);
     setError("");
     setData(null);
     Promise.all(["/wallets/me", "/wallets/positions/me", "/instruments", "/orders/me"].map(load))
       .then(([wallet, positions, instruments, orders]) => {
         if (!controller.signal.aborted) setData({wallet, positions, instruments, orders});
       }).catch(e => { if (!controller.signal.aborted) setError(e.message); });
-    return () => controller.abort();
+    return () => { clearInterval(timer); controller.abort(); };
   }, [token, refresh]);
 
   if (error) return <main className="bx" role="alert">{error} <button className="btn btn-dark" onClick={() => setRefresh(n => n + 1)}>Retry</button></main>;
@@ -71,6 +88,8 @@ export default function Portfolio() {
         <div><b>{weight == null ? "—" : weight + "%"}</b>Invested</div>
       </div>
     </section>}
+    {stale && <p role="alert">Prices may be stale. Reconnecting…</p>}
+    {market && <QuoteChart instruments={instruments} />}
     <div className="bx-grid">
       <section className="bx-panel">
         <h2>{market ? "Instruments" : "Positions"} <small>{rows.length}</small></h2>
@@ -101,6 +120,6 @@ export default function Portfolio() {
         <Link to={market ? "/orders" : "/market"}>{market ? "View all orders" : "View market"} →</Link>
       </section>
     </div>
-    <footer>Reference prices are simulated and do not update live. <button onClick={() => setRefresh(n => n+1)}>Refresh account ↻</button></footer>
+    <footer>Simulated prices refresh every 5 seconds. Account balances and orders refresh on demand. <button onClick={() => setRefresh(n => n+1)}>Refresh account ↻</button></footer>
   </main>;
 }

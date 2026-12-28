@@ -1,0 +1,14 @@
+.quote-chart{margin-bottom:22px}
+.quote-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.quote-bar select{max-width:100%;background:white;color:#142543;font-weight:650;border:1px solid #dae2ec;border-radius:10px;padding:9px 12px}
+.quote-times{display:flex;background:#f2f5f9;border-radius:10px;padding:4px;gap:2px}
+.quote-times button{border:0;border-radius:7px;padding:6px 14px;background:none;color:#4a5d74;font-weight:600;font-size:.85rem}
+.quote-times button[aria-pressed=true]{background:#152543;color:white}
+.quote-bar strong{font-size:2rem;letter-spacing:-.04em}
+.quote-bar+.quote-bar{margin-top:16px}
+.quote-up,.quote-down{font-weight:650;margin-left:12px;color:#06715a}
+.quote-down{color:#b5382c}
+.quote-plot{position:relative;cursor:crosshair;margin:14px 4px 8px;touch-action:pan-y}
+.quote-plot svg{display:block;width:100%;height:clamp(155px,21vw,240px)}
+.quote-plot i{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;background:#ea5a22;border:2px solid white;border-radius:50%;box-shadow:0 0 0 3px #f16a3e28}
+@media(max-width:535px){.quote-bar:last-child small:nth-child(2){order:3;width:100%;text-align:center}}

@@ -29,7 +29,7 @@ def request(path, payload=None, token=None, base=API):
         raise SystemExit(f"{name} returned HTTP {exc.code}") from None
 
 
-def verification_token():
+def verification_token(email):
     for _ in range(20):
         messages = request("/messages", base=MAIL)["messages"]
         for message in messages:
@@ -42,9 +42,22 @@ def verification_token():
     raise SystemExit("Verification link missing from the local Mailpit inbox")
 
 
+def cancel(order_id, token, expected):
+    req = Request(API + "/orders/" + order_id, method="DELETE",
+                  headers={"Authorization": "Bearer " + token})
+    try:
+        with urlopen(req, timeout=20) as response:
+            status = response.status
+    except HTTPError as exc:
+        status = exc.code
+    print(status, "DELETE /orders/{id}")
+    if status != expected:
+        raise SystemExit(f"Expected HTTP {expected}, got {status}")
+
+
 if __name__ == "__main__":
     request("/auth/register", dict(credentials, firstName="Demo", lastName="Trader"))
-    request("/auth/verify-email?token=" + verification_token(), {})
+    request("/auth/verify-email?token=" + verification_token(email), {})
     jwt = request("/auth/login", credentials)["token"]
     request("/wallets/deposit", {"amount": 1000}, jwt)
     wallet = request("/wallets/me", token=jwt)
@@ -87,4 +100,17 @@ if __name__ == "__main__":
     for key, value in expected.items():
         if matching[0].get(key) != value:
             raise SystemExit(f"Unexpected {key} in order history")
-    print("OK: virtual deposit and resting AAPL order")
+    history = request("/instruments/AAPL/history", token=jwt)
+    if len(history) != 121 or not all(point["price"] > 0 for point in history):
+        raise SystemExit("Invalid quote series")
+    other = dict(credentials, email=f"other-{uuid.uuid4().hex}@example.test")
+    request("/auth/register", dict(other, firstName="Second", lastName="Trader"))
+    request("/auth/verify-email?token=" + verification_token(other["email"]), {})
+    second_jwt = request("/auth/login", other)["token"]
+    cancel(order["orderId"], second_jwt, 404)
+    cancel(order["orderId"], jwt, 204)
+    cancel(order["orderId"], jwt, 204)
+    final = request("/orders/me", token=jwt)
+    if not any(row["id"] == order["orderId"] and row["status"] == "CANCELED" for row in final):
+        raise SystemExit("Cancellation not reflected in history")
+    print("OK: wallet, simulated prices, order replay, ownership and cancellation")

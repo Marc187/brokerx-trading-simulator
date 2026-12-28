@@ -46,3 +46,10 @@ PostgreSQL serializes balance changes to the same wallet. A missing wallet is in
 - [Order placement tests](../../services/order-service/src/test/java/com/brokerx/orderservice/OrderPlacementTest.java)
 - [Concurrent deposit tests](../../services/wallet-service/src/test/java/com/brokerx/walletservice/WalletServiceAdapterApplicationTests.java)
 - [Matching engine tests](../../services/matching-service/src/test/java/com/brokerx/matchingservice/MatchingServiceAdapterTest.java)
+
+## Canceling a resting order
+
+1. Orders reads the authenticated account ID and verifies ownership. A missing or unrelated order returns 404.
+2. Matching conditionally updates the resting row for that account with positive remaining quantity. PostgreSQL serializes the update with fills. A completed trade cannot be undone.
+3. Orders marks the unfilled remainder canceled. A second successful request returns 204. An incompatible state returns 409.
+4. The two databases commit independently. If the response is lost after Matching commits, retry the same cancellation and check order history. This is a recovery path, not an atomic distributed commit.

@@ -30,13 +30,14 @@ docker compose ps
 1. Open [BrokerX](http://localhost:4000/) and register with a fictional email address.
 2. Open the verification message in [Mailpit](http://localhost:8025/) and follow the link. Mail stays in the local inbox.
 3. Sign in and deposit 1,000 virtual dollars. Check that your wallet reflects the deposit.
-4. Submit a **BUY** order for one **AAPL** share with type **LIMIT**, price **175.00** and time in force **DAY**. Inspect your order history. Without a compatible seller, the order should remain open. Quotes are seeded and do not create liquidity.
+4. Submit a **BUY** order for one **AAPL** share with type **LIMIT**, price **175.00** and time in force **DAY**. Inspect your order history. Without a compatible seller, the order should remain open. Simulated prices do not create liquidity.
+5. Open **Orders**, cancel the remaining quantity and verify the **Canceled** status. Open **Market** to compare the last 1, 5 or 10 minutes of simulated quotes.
 
 Use `docker compose logs --tail=100 order-service matching-service` to investigate order failures. Stop with `docker compose down`. Database volumes persist between runs.
 
 ## Verify the demo
 
-On a fresh local order book, run `python scripts/smoke.py` with Python 3.10 or newer. This creates a fictional account, reads its verification link from Mailpit, checks the balance after a virtual deposit, and submits a resting AAPL order. The account and order persist in the local database. A pre-existing compatible sell order can change the expected outcome.
+On a fresh local order book, run `python scripts/smoke.py` with Python 3.10 or newer. This creates a fictional account, reads its verification link from Mailpit, checks the balance after a virtual deposit, and submits a resting AAPL order. It then checks the price series, verifies a second user cannot cancel the order, and repeats the owner cancellation. The demo accounts and canceled order persist in the local database. A pre-existing compatible sell order can change the expected outcome.
 
 CI runs the Java tests against isolated PostgreSQL databases and builds the React app. The Docker workflow runs the complete demo on a disposable GitHub-hosted runner. The course version deployed to a university VM. No VM credentials or self-hosted runner are required.
 
@@ -49,22 +50,28 @@ flowchart LR
     N --> A[Auth]
     N --> W[Wallet]
     N --> O[Orders]
-    N --> M[Matching]
-    O -->|Submit order| M
+    M[Matching]
+    O -->|Submit or cancel| M
     M -->|Execution reports| O
     M -->|Apply fill| W
 ```
 
-Arrows between services represent logical REST calls. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
+Matching, settlement and execution callbacks use internal HTTP routes. The public gateway blocks access to these operations. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
 
 | Service | Responsibility | Example routes relative to the API base |
 | --- | --- | --- |
 | Auth | Registration, email verification and JWT sessions | `POST /auth/register`, `POST /auth/login` |
-| Wallet | Cash, positions and instrument reference prices | `GET /wallets/me`, `GET /instruments` |
-| Orders | Pre-trade checks, order history and execution reports | `POST /orders`, `GET /orders/me` |
+| Wallet | Cash, positions and instrument reference prices | `GET /wallets/me`, `GET /instruments`, `GET /instruments/{symbol}/history` |
+| Orders | Pre-trade checks, order history and execution reports | `POST /orders`, `GET /orders/me`, `DELETE /orders/{id}` |
 | Matching | Select resting orders and record trades | `POST /matching` (internal workflow) |
 
 For example, a buy limit of $176 can match a resting sell at $175. If the buyer wants five shares and the seller offers two, the engine trades two at $175, then looks for another eligible seller for the remaining three. It sends a fill to Wallet and reports the updated quantities to Orders.
+
+## Simulated quotes and cancellations
+
+Wallet derives a bounded, deterministic price from the symbol, the database reference price and a five-second UTC interval. Prices move within approximately 2% of the reference, rounded to the instrument tick. The UI polls for prices and can reconstruct ten minutes of history without storing a time series. These are synthetic quotes, not actual trades. They affect portfolio valuations and pre-trade checks. A trade still needs a compatible counterparty.
+
+An authenticated owner may cancel the remaining quantity of a working or partially filled order. Matching removes it from the active book before Orders updates its own record. Repeating a successful cancellation returns HTTP 204. After an ambiguous network failure, refresh history before retrying. [Cancellation and settlement details](docs/4plus1/order-flow.md).
 
 ## Repository layout
 
@@ -87,4 +94,4 @@ From the root, `mvn validate` checks the active module structure with Java 21. F
 
 BrokerX began as a LOG430 software architecture project at École de technologie supérieure (ÉTS). Use fictional data and local credentials only. The simulator has no connection to a real exchange.
 
-The current implementation uses synchronous HTTP. The event-driven design, transactional outbox, choreographed saga, live market feed and execution notifications remain proposed work. The Market and Notification service skeletons are excluded from the local stack. The [architecture notes](docs/architecture/evolution.md) distinguish those goals from the running system and explain what happens when a service fails.
+The current implementation uses synchronous HTTP. The event-driven design, transactional outbox, choreographed saga, external market feed and execution notifications remain proposed work. The Market and Notification service skeletons are excluded from the local stack. The [architecture notes](docs/architecture/evolution.md) distinguish those goals from the running system and explain what happens when a service fails.

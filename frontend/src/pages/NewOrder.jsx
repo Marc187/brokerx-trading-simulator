@@ -1,292 +1,160 @@
-import { useAuth } from "@/auth/useAuth";
-import { API_URL } from "@/config";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
+import { useAuth } from "@/auth/useAuth";
+import { API_URL } from "@/config";
+import "./orders.css";
+
+const usd = new Intl.NumberFormat("en-US", {style: "currency", currency: "USD"});
+const policies = {
+  DAY: "Day",
+  IOC: "Immediate or cancel",
+  FOK: "Fill or kill",
+};
 
 export default function NewOrder() {
-    const { token } = useAuth();
-    const [params] = useSearchParams();
-    const preferred = params.get("symbol");
+  const { token } = useAuth();
+  const [params] = useSearchParams();
+  const preferred = params.get("symbol");
+  const [instruments, setInstruments] = useState([]);
+  const [symbol, setSymbol] = useState("");
+  const [price, setPrice] = useState("");
+  const [side, setSide] = useState("BUY");
+  const [type, setType] = useState("LIMIT");
+  const [tif, setTif] = useState("DAY");
+  const [quantity, setQuantity] = useState("1");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [receipt, setReceipt] = useState(null);
+  const [reload, setReload] = useState(0);
 
-    const [loading, setLoading] = useState(true);
-    const [instruments, setInstruments] = useState([]);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState(false);
-    const [form, setForm] = useState({
-        symbol: "",
-        side: "BUY",            // BUY | SELL
-        type: "LIMIT",         // MARKET | LIMIT
-        tif: "DAY",             // DAY | IOC | FOK
-        quantity: 1,
-        limitPrice: "",
-    });
+  function select(instrument) {
+    setSymbol(instrument.symbol);
+    setPrice(Number(instrument.price).toFixed(2));
+    setError("");
+  }
 
-    // Load instruments (name, symbol, price)
-    useEffect(() => {
-        const fetchInstruments = async () => {
-            try {
-                setLoading(true);
-                const res = await fetch(`${API_URL}/instruments`, {
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                });
-
-                if (!res.ok) throw new Error(`Failed to load instruments`);
-
-                const data = await res.json();
-                const list = Array.isArray(data) ? data : [];
-                const activeOnly = list.filter(i => i.active !== false);
-
-                setInstruments(activeOnly);
-
-                if (activeOnly.length > 0) {
-                    setForm(f => ({ ...f, symbol: activeOnly.find(i => i.symbol === preferred)?.symbol ?? activeOnly[0].symbol }));
-                }
-
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchInstruments();
-    }, [token, preferred]);
-
-
-    const onChange = (e) => {
-        const { name, value } = e.target;
-        setForm((f) => ({ ...f, [name]: value, tif: name === "type" && value === "MARKET" && f.tif === "DAY" ? "IOC" : name === "tif" ? value : f.tif }));
-    };
-
-    const isLimit = form.type === "LIMIT";
-    const selectedInstrument = instruments.find(i => i.symbol === form.symbol);
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setError("");
-
-        if (!form.symbol) return setError("Please select a symbol.");
-        if (!form.quantity || Number(form.quantity) <= 0)
-            return setError("Quantity must be a positive number.");
-        if (isLimit && (!form.limitPrice || Number(form.limitPrice) <= 0))
-            return setError("Limit price must be a positive number.");
-
-        const clientOrderId = uuidv4();
-        if (!clientOrderId) {
-            return setError("Could not generate a UUID.");
-        }
-
-        const payload = {
-            clientOrderId,
-            symbol: form.symbol,
-            side: form.side,                 // BUY | SELL
-            type: form.type,                 // MARKET | LIMIT
-            tif: form.tif,                   // DAY | IOC | FOK
-            quantity: Number(form.quantity),
-            limitPrice: isLimit ? Number(form.limitPrice) : null,
-        };
-
-        try {
-            const res = await fetch(`${API_URL}/orders`, {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(payload),
-            });
-
-            const json = await res.json().catch(() => null);
-
-            if (!res.ok) {
-                throw new Error(
-                    json?.reason
-                        ? `Order creation failed (${res.status}): ${json.reason}`
-                        : json?.error || `Order creation failed (${res.status})`
-                );
-            }
-
-
-            if (json?.status && !["WORKING", "NEW", "FILLED", "PARTIALLY_FILLED"].includes(json.status)) {
-                const reason = json.reason || "Order was rejected by the server.";
-                throw new Error(reason);
-            }
-
-            setSuccess(true);
-        } catch (e) {
-            setError(e.message || "Could not create order.");
-        }
-    };
-
-    if (success) {
-        return (
-            <div className="container py-5">
-                <div className="card shadow-sm text-center mx-auto" style={{ maxWidth: "500px" }}>
-                    <div className="card-body">
-                        <h3 className="card-title text-success mb-3">Order Successful!</h3>
-                        <p className="lead">Your order has been placed.</p>
-                        <div className="mt-4 d-flex justify-content-center gap-3">
-                            <Link to="/orders" className="btn btn-outline-primary">
-                                Return to Orders
-                            </Link>
-                            <button className="btn btn-primary" onClick={() => setSuccess(false)}>
-                                Make Another Order
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      setError("");
+      try {
+        const response = await fetch(API_URL + "/instruments", {
+          headers: { Authorization: "Bearer " + token },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Could not load market data.");
+        const list = (await response.json()).filter(item => item.active !== false);
+        if (controller.signal.aborted) return;
+        if (!list.length) throw new Error("No instruments are available.");
+        setInstruments(list);
+        select(list.find(item => item.symbol === preferred) ?? list[0]);
+      } catch (e) {
+        if (!controller.signal.aborted) setError(e.message);
+      }
     }
+    load();
+    return () => controller.abort();
+  }, [token, preferred, reload]);
 
-    return (
-        <div className="container mt-4">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <h3>New Order</h3>
-                <Link to="/orders" className="btn btn-outline-secondary">Back to Orders</Link>
-            </div>
+  const instrument = instruments.find(item => item.symbol === symbol);
+  const limit = type === "LIMIT";
+  const total = Number(quantity) * Number(limit ? price : instrument?.price);
 
-            <div className="card shadow-sm">
-                <div className="card-body">
-                    {error && (
-                        <div className="alert alert-danger" role="alert">
-                            {error}
-                        </div>
-                    )}
+  async function submit(event) {
+    event.preventDefault();
+    if (sending || receipt) return;
+    setError("");
+    setSending(true);
+    const clientOrderId = uuidv4();
+    try {
+      const response = await fetch(API_URL + "/orders", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({clientOrderId, symbol, side, type, tif, quantity: Number(quantity), limitPrice: limit ? Number(price) : null}),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = await response.json().catch(() => null);
+      if (response.status >= 500 || response.status === 408 || (response.ok && !data?.orderId)) {
+        setReceipt({unknown: true, clientOrderId, orderId: data?.orderId});
+      } else if (!response.ok || data.status === "REJECTED") {
+        setError(data?.reason || data?.error || "Order rejected. Check your order details.");
+      } else {
+        setReceipt({orderId: data.orderId, clientOrderId});
+      }
+    } catch {
+      setReceipt({unknown: true, clientOrderId});
+    } finally {
+      setSending(false);
+    }
+  }
 
-                    <form onSubmit={handleSubmit}>
-                        {/* Instrument select (show symbol, name, price) */}
-                        <div className="mb-3">
-                            <label className="form-label">Instrument</label>
-                            {loading ? (
-                                <div className="form-text">Loading instruments…</div>
-                            ) : (
-                                <select
-                                    className="form-select"
-                                    name="symbol"
-                                    value={form.symbol}
-                                    onChange={onChange}
-                                    required
-                                >
-                                    {instruments.length === 0 && <option value="">No instruments</option>}
-                                    {instruments.map((ins) => (
-                                        <option key={ins.symbol} value={ins.symbol}>
-                                            {ins.symbol} — {ins.name}
-                                            {typeof ins.price === "number" || typeof ins.price === "string"
-                                                ? ` ($${Number(ins.price).toFixed(2)})`
-                                                : ""}
-                                        </option>
-                                    ))}
-                                </select>
-                            )}
-                            {selectedInstrument && (
-                                <div className="small text-muted mt-1">
-                                    Current price:{" "}
-                                    <strong>
-                                        {selectedInstrument.price != null
-                                            ? `$${Number(selectedInstrument.price).toFixed(2)}`
-                                            : "N/A"}
-                                    </strong>
-                                    {selectedInstrument.tickSize && (
-                                        <> • Tick size: <strong>{selectedInstrument.tickSize}</strong></>
-                                    )}
-                                    {selectedInstrument.bandPercent && (
-                                        <> • Band: <strong>±{selectedInstrument.bandPercent}%</strong></>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Side & Type */}
-                        <div className="row">
-                            <div className="col-md-6 mb-3">
-                                <label className="form-label">Side</label>
-                                <select
-                                    className="form-select"
-                                    name="side"
-                                    value={form.side}
-                                    onChange={onChange}
-                                >
-                                    <option value="BUY">BUY</option>
-                                    <option value="SELL">SELL</option>
-                                </select>
-                            </div>
-
-                            <div className="col-md-6 mb-3">
-                                <label className="form-label">Type</label>
-                                <select
-                                    className="form-select"
-                                    name="type"
-                                    value={form.type}
-                                    onChange={onChange}
-                                >
-                                    <option value="MARKET">MARKET</option>
-                                    <option value="LIMIT">LIMIT</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* TIF & Quantity */}
-                        <div className="row">
-                            <div className="col-md-6 mb-3">
-                                <label className="form-label">TIF</label>
-                                <select
-                                    className="form-select"
-                                    name="tif"
-                                    value={form.tif}
-                                    onChange={onChange}
-                                >
-                                    <option value="DAY" disabled={!isLimit}>DAY</option>
-                                    <option value="IOC">IOC</option>
-                                    <option value="FOK">FOK</option>
-                                </select>
-                            </div>
-
-                            <div className="col-md-6 mb-3">
-                                <label className="form-label">Quantity</label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    className="form-control"
-                                    name="quantity"
-                                    value={form.quantity}
-                                    onChange={onChange}
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        {/* Limit Price (only for LIMIT) */}
-                        <div className="mb-3">
-                            <label className="form-label">Limit Price</label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                className="form-control"
-                                name="limitPrice"
-                                value={form.limitPrice}
-                                onChange={onChange}
-                                disabled={!isLimit}
-                                required={isLimit}
-                                placeholder={isLimit ? "e.g. 195.25" : "Not required for MARKET orders"}
-                            />
-                            {!isLimit && (
-                                <div className="form-text">Limit price is only used for LIMIT orders.</div>
-                            )}
-                        </div>
-
-                        <div className="d-flex gap-2">
-                            <button type="submit" className="btn btn-primary">Submit Order</button>
-                            <Link to="/orders" className="btn btn-outline-secondary">Cancel</Link>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    );
+  return <main className="bx ox">
+    <header className="bx-head">
+      <div><span className="bx-label">Simulation / USD</span><h1>New order</h1></div>
+      <Link className="btn btn-outline-dark" to="/orders">Order history →</Link>
+    </header>
+    {receipt ? <section className="bx-panel" role="status">
+      <h2>{receipt.unknown ? "Order status unknown" : "Order submitted"}</h2>
+      <p>{side} · {quantity} {symbol} · {type} {limit && usd.format(price)} · {tif}</p>
+      <p>{receipt.unknown ? "The request may have reached the market. Check your orders before submitting again." :
+        "Check your order history for the latest fills and status."}</p>
+      <p className="ox-id">{receipt.orderId ? "Order ID" : "Client order ID"} · {receipt.orderId || receipt.clientOrderId}</p>
+      <Link to="/orders">View orders →</Link>
+    </section> : !instrument ? <section className="bx-panel" role="status">
+      {error || "Loading instruments…"} {error && <button className="btn btn-dark" onClick={() => setReload(value => value + 1)}>Retry</button>}
+    </section> : <form onSubmit={submit} className="ox-grid">
+      <section className="bx-panel">
+        <h2>Order details</h2>
+        <fieldset disabled={sending} className="ox-fields">
+          <label className="ox-wide">Instrument
+            <select className="form-select" value={symbol} onChange={e => select(instruments.find(i => i.symbol === e.target.value))}>
+              {instruments.map(item => <option key={item.symbol} value={item.symbol}>{item.symbol} · {item.name}</option>)}
+            </select>
+          </label>
+          <div className="ox-switch ox-wide" role="group" aria-label="Side">
+            {["BUY","SELL"].map(value => <button type="button" key={value} aria-pressed={side === value}
+              onClick={() => {setSide(value);setError("");}}>{value === "BUY" ? "Buy" : "Sell"}</button>)}
+          </div>
+          <label>Order type
+            <select className="form-select" value={type} onChange={e => {
+              setType(e.target.value);
+              if (e.target.value === "MARKET" && tif === "DAY") setTif("IOC");
+            }}>
+              <option value="LIMIT">Limit</option><option value="MARKET">Market</option>
+            </select>
+          </label>
+          <label>Time in force
+            <select className="form-select" value={tif} onChange={e => setTif(e.target.value)}>
+              {Object.entries(policies).map(([key,title]) =>
+                <option key={key} value={key} disabled={key === "DAY" && !limit}>{title} ({key})</option>)}
+            </select>
+          </label>
+          <label>Shares
+            <input className="form-control" type="number" required min="1" step="1" max="2147483647" value={quantity} onChange={e => setQuantity(e.target.value)}/>
+          </label>
+          {limit && <label>Limit price (USD)
+            <input className="form-control" type="number" required min={instrument.tickSize || 0.01} step={instrument.tickSize || 0.01}
+              value={price} onChange={e => setPrice(e.target.value)}/>
+          </label>}
+        </fieldset>
+      </section>
+      <aside className="ox-preview">
+        <span className="bx-label">Order preview</span>
+        <h2>{side === "BUY" ? "Buy" : "Sell"} {symbol}</h2>
+        <p>{instrument.name}</p>
+        <dl>
+          <div><dt>Simulated quote at load</dt><dd>{usd.format(instrument.price)}</dd></div>
+          <div><dt>Shares</dt><dd>{quantity || "—"}</dd></div>
+          <div><dt>Price per share</dt><dd>{limit ? price ? usd.format(price) : "—" : "Market"}</dd></div>
+          <div><dt>Time in force</dt><dd>{tif}</dd></div>
+        </dl>
+        <span className="bx-label">{limit ? "Value at limit" : "Estimated value"}</span>
+        <div className="ox-total">{total > 0 ? usd.format(total) : "—"}</div>
+        <p>{limit ? "A limit order may fill partially or remain unfilled." : "The execution price may differ from this quote."}</p>
+        {error && <p className="ox-warning" role="alert">{error}</p>}
+        <button className="btn" type="submit" disabled={sending}>{sending ? "Submitting…" : "Submit " + side.toLowerCase() + " order"}</button>
+      </aside>
+    </form>}
+  </main>;
 }

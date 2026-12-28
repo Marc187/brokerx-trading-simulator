@@ -1,0 +1,59 @@
+.ox .bx-head a.btn {text-decoration:none}
+.ox-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);align-items:start;gap:22px}
+.ox-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}
+.ox-fields label {font-size:.88rem;font-weight:600;display:block;min-width:0}
+.ox-fields :is(input,select) {margin-top:7px;min-height:48px;font-variant-numeric:tabular-nums}
+.ox :is(input,select) {border-color:#d8dee7;border-radius:10px;color:#182946}
+.ox :is(input,select):focus {border-color:#54749f;box-shadow:0 0 0 3px #54749f26}
+.ox-wide {grid-column:1/-1}
+.ox-tools,.ox-preview dl div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ox-tools {margin-bottom:22px;flex-wrap:wrap}
+.ox-tools input {max-width:245px;min-height:44px}
+.ox-switch {display:flex;gap:3px;padding:5px;background:#eef2f6;border-radius:12px}
+.ox-switch button {flex:1;border:0;border-radius:8px;color:#52617a;background:none;font-weight:600;padding:8px 16px;white-space:nowrap;font-size:.94rem}
+.ox-switch button[aria-pressed=true] {background:white;color:#162846;box-shadow:0 1px 4px #0f213426}
+.ox-switch button small {display:inline;margin-left:3px}
+.ox-fields .ox-switch button:first-child[aria-pressed=true],.ox-buy {color:#087253}
+.ox-fields .ox-switch button:last-child[aria-pressed=true],.ox-sell {color:#a43623}
+.ox-preview {border-radius:20px;color:white;background:linear-gradient(120deg,#122242,#203c60);padding:30px}
+.ox-preview .bx-label {color:#ffac82}
+.ox-preview h2 {font-weight:650;letter-spacing:-.04em;margin:12px 0 3px}
+.ox-preview p,.ox-preview dt {font-weight:400;color:#ced9ea;font-size:.9rem}
+.ox-preview dl {margin:22px 0}
+.ox-preview dl div {border-top:1px solid #ffffff29;padding:12px 0}
+.ox-preview dd {margin:0;font-weight:600}
+.ox-total {font-size:clamp(1.75rem,3vw,2.35rem);letter-spacing:-.04em;font-weight:650;overflow-wrap:anywhere}
+.ox-preview button {width:100%;background:#ff9967;color:#132340;border:none;padding:14px}
+.ox-preview button:hover,.ox-preview button:focus-visible {background:#ffb287}
+.ox-id {overflow-wrap:anywhere;color:#5a677b}
+.ox-list {padding:0;margin:0;list-style:none}
+.ox-list li {display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.2fr .8fr;align-items:center;gap:14px;border-top:1px solid #e3e7ef;padding:20px 0;font-size:.94rem}
+.ox-list li:last-child {padding-bottom:0}
+.ox-list li>div:last-child {text-align:right}
+.ox-list li b {font-size:.8rem;letter-spacing:.05em}
+.ox-list strong {font-size:1.03rem}
+.ox-state {display:inline-block;padding:5px 10px;font-size:.82rem;font-weight:600;text-transform:capitalize;background:#f0f2f6;color:#52617a;border-radius:16px}
+.ox-WORKING,.ox-NEW,.ox-PARTIALLY_FILLED {background:#fff1de;color:#834504}
+.ox-FILLED {background:#e4f6ef;color:#086044}
+.ox-REJECTED,.ox-warning {background:#ffede7;color:#8d2b18}
+.ox .ox-cancel {font-size:.84rem;padding:7px 13px}
+.ox-message,.ox-warning,.ox-preview .ox-warning {border-radius:10px;padding:14px 18px;color:#8d2b18}
+.ox-message {background:#e6eef9;color:#173c68}
+.ox-dialog {color:#162139;width:min(94%,450px);border:none;border-radius:20px;padding:28px}
+.ox-dialog h2 {font-size:1.4rem;margin-bottom:16px}
+.ox-dialog::backdrop {background:#0b152f85}
+.ox-dialog .bx-actions {margin-top:24px}
+@media(max-width:950px){
+  .ox-grid {grid-template-columns:1fr}
+  .ox-list li {grid-template-columns:repeat(3,1fr);gap:16px}
+  .ox-list li>div:nth-child(3) {text-align:right}
+}
+@media(max-width:600px){
+  .ox-fields {grid-template-columns:1fr;gap:16px}
+  .ox-tools input,.ox-switch {max-width:none;width:100%}
+  .ox-switch button {padding:8px 3px;font-size:.83rem}
+  .ox-list li {gap:12px;font-size:.88rem}
+  .ox-preview {padding:22px}
+  .ox-list .ox-state {font-size:.75rem;padding:4px 7px}
+  .ox-dialog {padding:19px}
+}

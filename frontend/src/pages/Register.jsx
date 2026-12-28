@@ -1,124 +1,65 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { API_URL } from "@/config";
+import { AccessShell } from "./Landing";
 
 export default function Register() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [address, setAddress] = useState("");
 
-  const handleRegister = async () => {
-    if (password.length < 8) return setErr("Use at least 8 characters for your password.");
-    setErr("");
-    setLoading(true);
-
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
+    for (const field of ["firstName", "lastName", "email"]) fields[field] = fields[field].trim();
+    if (!fields.firstName || !fields.lastName) return setError("Enter both names.");
+    if (new TextEncoder().encode(fields.password).length > 72) return setError("Choose a shorter password (72 bytes maximum).");
+    setError("");
+    setBusy(true);
     try {
-      const res = await fetch(`${API_URL}/auth/register`, {
+      const res = await fetch(API_URL + "/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, firstName, lastName }),
+        body: JSON.stringify(fields),
       });
-
       if (!res.ok) {
-        const body = await res.json();
-        setErr(body.error);
+        const body = await res.json().catch(() => null);
+        setError(body?.error || "Registration failed. Please try again.");
         return;
       }
-
-      setPending(true);
-    } catch (ex) {
-      setErr(ex.message || "Unexpected error");
+      setAddress(fields.email);
+    } catch {
+      setError("Unable to reach BrokerX. Check your connection.");
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
-
-  if (pending) {
-    // --- Registration Pending view ---
-    return (
-      <div className="container" style={{ maxWidth: 600, margin: "2rem auto" }}>
-        <h1>Thank you for registering with BrokerX+</h1>
-        <p>
-          Your account has been created and is currently <strong>PENDING</strong>.
-        </p>
-        <p>
-          Please check your email's <b>spam folder</b> for a verification link.
-          Once verified, your account will be activated and you'll be able to log in.
-        </p>
-        <hr />
-        <p><Link to="/">Return to homepage</Link></p>
-      </div>
-    );
   }
 
-  // --- Registration form view ---
   return (
-    <div className="container my-5" style={{ maxWidth: "420px" }}>
-      <h2 className="mb-4 text-center">Create your account</h2>
-
-      <div className="mb-3">
-        <label htmlFor="email" className="form-label">Email:</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          required
-          onChange={(e) => setEmail(e.target.value)}
-          className="form-control"
-        />
-      </div>
-
-      <div className="mb-3">
-        <label htmlFor="password" className="form-label">Password (8+ characters):</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          required
-          minLength={8}
-          onChange={(e) => setPassword(e.target.value)}
-          className="form-control"
-        />
-      </div>
-
-      <div className="mb-3">
-        <label htmlFor="firstName" className="form-label">First name:</label>
-        <input
-          id="firstName"
-          type="text"
-          value={firstName}
-          required
-          onChange={(e) => setFirstName(e.target.value)}
-          className="form-control"
-        />
-      </div>
-
-      <div className="mb-3">
-        <label htmlFor="lastName" className="form-label">Last name:</label>
-        <input
-          id="lastName"
-          type="text"
-          value={lastName}
-          required
-          onChange={(e) => setLastName(e.target.value)}
-          className="form-control"
-        />
-      </div>
-
-      {err && <div className="text-danger mb-3">{err}</div>}
-
-      <button
-        className="btn btn-primary w-100"
-        onClick={handleRegister}
-        disabled={loading}
-      >
-        {loading ? "Creating account..." : "Create account"}
-      </button>
-    </div>
-
+    <AccessShell>
+      {address ? <>
+        <h1>Check the local inbox</h1>
+        <p role="status">Open the message for <strong>{address}</strong> in Mailpit and follow the verification link within 24 hours.</p>
+        <a href="http://localhost:8025/" className="ax-primary" target="_blank" rel="noreferrer">Open Mailpit ↗</a>
+        <p className="ax-switch">Already verified? <Link to="/login">Sign in</Link></p>
+      </> : <>
+        <h1>Create demo account</h1>
+        <p>Use fictional details and a unique test password. Verification goes to the local Mailpit inbox.</p>
+        <form className="ax-form" onSubmit={submit}>
+          <div className="ax-pair">
+            <label>First name<input name="firstName" autoComplete="given-name" required maxLength={100} /></label>
+            <label>Last name<input name="lastName" autoComplete="family-name" required maxLength={100} /></label>
+          </div>
+          <label>Email address<input type="email" name="email" placeholder="alex@example.test" autoComplete="email" required maxLength={255} /></label>
+          <label>Password<input type="password" name="password" minLength={8} maxLength={72} required autoComplete="new-password" aria-describedby="password-hint" />
+            <small id="password-hint">Use at least 8 characters.</small>
+          </label>
+          {error && <div className="ax-error" role="alert">{error}</div>}
+          <button disabled={busy} className="ax-primary">{busy ? "Creating account…" : "Create account →"}</button>
+        </form>
+        <p className="ax-switch">Already registered? <Link to="/login">Sign in</Link></p>
+      </>}
+    </AccessShell>
   );
 }

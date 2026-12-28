@@ -1,0 +1,75 @@
+.access {
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  min-height:100svh;
+  color:#152543;
+  background:white;
+}
+.access-cover {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:clamp(28px,5vw,82px);
+  gap:40px;
+  background:radial-gradient(ellipse at 90% 70%,#244c78,transparent 70%),#112443;
+  color:white;
+}
+.access-cover .bx-logo {color:white;align-self:start;text-decoration:none;font-size:1.9rem}
+.access-cover .bx-logo span,.access-pitch em {color:#ff9364;font-style:normal}
+.access-cover small {color:#ccdbed;font-size:.83rem}
+.access-tag {font-size:.73rem;font-weight:700;letter-spacing:.17em;text-transform:uppercase;color:#c0d9f5}
+.access-tag::before {content:"";display:inline-block;background:#ff9364;width:25px;height:3px;vertical-align:middle;margin-right:12px}
+.access-pitch p {font-size:clamp(2.45rem,4.8vw,5.5rem);font-weight:680;letter-spacing:-.06em;line-height:1.09;margin:22px 0 0}
+.access-art {width:100%;max-height:270px}
+.access-content {padding:clamp(26px,5vw,86px);display:grid;place-items:center}
+.access-card {width:min(100%,440px);min-width:0;overflow-wrap:anywhere}
+.access h1 {font-size:clamp(2.1rem,3.4vw,3.6rem);line-height:1.06;font-weight:720;letter-spacing:-.05em}
+.access-card p,.ax-card p,.ax-wallet .bx-panel p {font-size:1rem;color:#53637b;line-height:1.6;margin:14px 0 28px}
+.access-steps {list-style:none;padding:0;margin:0 0 30px}
+.access-steps li {display:flex;align-items:center;gap:18px;padding:15px 0;border-top:1px solid #e6ebf2;font-size:.96rem}
+.access-steps b {color:#b53e16;font-variant-numeric:tabular-nums}
+.ax-form {display:grid;gap:20px}
+.ax-form label {display:block;color:#233858;font-weight:620;font-size:.92rem;min-width:0}
+.ax-form input {
+  display:block; width:100%; min-width:0; padding:.81rem .95rem; margin:7px 0 0;
+  font-weight:400; font-size:1rem; border:1px solid #bcc9dc; border-radius:10px;
+  color:#132441; background:white;
+}
+.ax-form small {display:block;color:#586880;font-weight:400;font-size:.82rem;margin-top:6px}
+.ax-password {position:relative}
+.ax-password input {padding-right:75px}
+.ax-password button {position:absolute;right:4px;top:4px;bottom:4px;border:none;background:white;padding:0 .8rem;color:#245686;font-weight:650;border-radius:7px;font-size:.85rem}
+.ax-pair {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ax-error {background:#fff1ef;color:#932918;border-radius:10px;font-size:.92rem;padding:13px 15px}
+.ax-primary,.ax-primary:visited {
+  display:block; width:100%; border:0; border-radius:10px; padding:15px 14px; text-align:center;
+  background:#152b4d; color:white; font-weight:650; text-decoration:none;
+}
+.ax-primary:hover {background:#264773;color:white}
+.ax-form button:disabled {opacity:.65;cursor:wait}
+:is(.access,.ax-fund,.ax-wallet) :focus-visible {outline:3px solid #ec7339;outline-offset:3px}
+.access-card .ax-switch {text-align:center;font-size:.94rem;margin:22px 0 0}
+.ax-switch a,.ax-back,.ax-again {color:#1b518a;font-weight:650;text-underline-offset:4px}
+.ax-wallet .bx-summary {min-height:248px;margin:0}
+.ax-refresh {border:none;color:white;background:transparent;font-size:.9rem;margin-top:23px;padding:0;text-decoration:underline;text-underline-offset:4px}
+.ax-fund.bx {max-width:530px}
+.ax-card {margin-top:18px;border:1px solid #dfe6ef;border-radius:20px;padding:clamp(20px,4vw,38px);background:white}
+.ax-card .bx-label {color:#9b3e19}
+.ax-card .ax-form input {font-weight:600;font-size:1.5rem;letter-spacing:-.02em}
+.ax-presets {display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ax-presets button {background:#f4f7fb;color:#1b3659;border:1px solid #d7dfec;padding:10px 3px;border-radius:9px;font-weight:600;font-size:.9rem}
+.ax-presets button:hover,.ax-presets button[aria-pressed=true] {color:#9e380a;background:#fff0e6;border-color:#ee804c}
+.ax-receipt {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#eef4fa;border-radius:8px;padding:17px;margin-bottom:25px}
+.ax-again {background:none;border:0;display:block;margin:17px auto 0}
+@media (max-width:800px) {
+  .access {grid-template-columns:100%;align-content:start}
+  .access-cover {flex-direction:row;align-items:center;padding:20px 6%;gap:8px}
+  .access-cover .bx-logo {font-size:1.5rem}
+  .access-pitch p,.access-cover small,.access-art {display:none}
+  .access-tag {font-size:.65rem;letter-spacing:.08em}
+  .access-content {padding:clamp(35px,9vw,76px) 6%}
+}
+@media (max-width:450px) {
+  .ax-presets {grid-template-columns:1fr 1fr}
+  .ax-pair {grid-template-columns:1fr;gap:16px}
+}

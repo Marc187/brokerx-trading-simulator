@@ -1,68 +1,46 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/auth/useAuth.js";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/auth/useAuth";
+import { AccessShell } from "./Landing";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loading } = useAuth();
   const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [show, setShow] = useState(false);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleLogin = async () => {
-    setErr("");
-    setLoading(true);
-
+  async function submit(event) {
+    event.preventDefault();
+    if (loading) return;
+    setError("");
+    const fields = new FormData(event.currentTarget);
     try {
-      await login(email, password);
+      await login(fields.get("email").trim(), fields.get("password"));
       navigate("/portfolio", { replace: true });
-    } catch (ex) {
-      setErr(ex.message || "Login failed");
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      setError(err instanceof TypeError ? "Unable to reach BrokerX. Check your connection." : err.message);
     }
-  };
+  }
 
   return (
-    <div className="container my-5" style={{ maxWidth: "420px" }}>
-      <h2 className="mb-4 text-center">Login</h2>
-
-      <div className="mb-3">
-        <label htmlFor="email" className="form-label">Email:</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="form-control"
-        />
-      </div>
-
-      <div className="mb-3">
-        <label htmlFor="password" className="form-label">Password:</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          className="form-control"
-        />
-      </div>
-
-      {err && <div className="text-danger mb-3">{err}</div>}
-
-      <button
-        className="btn btn-primary w-100"
-        onClick={handleLogin}
-        disabled={loading}
-      >
-        {loading ? "Logging in..." : "Login"}
-      </button>
-    </div>
-
+    <AccessShell>
+      <h1>Welcome back</h1>
+      <p>Sign in to review your positions and open orders.</p>
+      <form className="ax-form" onSubmit={submit}>
+        <label>Email address
+          <input name="email" type="email" autoComplete="username" required placeholder="alex@example.test" />
+        </label>
+        <div>
+          <label htmlFor="password">Password</label>
+          <div className="ax-password">
+            <input name="password" id="password" type={show ? "text" : "password"} autoComplete="current-password" required />
+            <button type="button" onClick={() => setShow(!show)} aria-controls="password">{show ? "Hide" : "Show"}</button>
+          </div>
+        </div>
+        {error && <div role="alert" className="ax-error">{error}</div>}
+        <button className="ax-primary" disabled={loading}>{loading ? "Signing in…" : "Sign in →"}</button>
+      </form>
+      <p className="ax-switch">New to BrokerX? <Link to="/register">Create demo account</Link></p>
+    </AccessShell>
   );
 }

@@ -2,72 +2,60 @@ import { useAuth } from "@/auth/useAuth";
 import { API_URL } from "@/config";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import "./accounts.css";
+
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export default function Wallet() {
-    const { user, token } = useAuth();
-    const [wallet, setWallet] = useState();
-    const [error, setError] = useState("");
+  const { token } = useAuth();
+  const [wallet, setWallet] = useState(null);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
 
-    useEffect(() => {
-        const fetchWallet = async () => {
-            try {
-                const res = await fetch(`${API_URL}/wallets/me`, {
-                    credentials: "include",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                });
-                if (!res.ok) throw new Error("Failed to fetch wallet");
-                const data = await res.json();
-                setWallet(data);
-            } catch (err) {
-                setError(err.message);
-            }
-        };
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      setError("");
+      setWallet(null);
+      try {
+        const res = await fetch(API_URL + "/wallets/me", {
+          credentials: "include",
+          headers: { Authorization: "Bearer " + token },
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(res.status === 401 ? "Session expired. Sign out and sign in again." : "Wallet unavailable.");
+        const data = await res.json();
+        if (!controller.signal.aborted) setWallet(data);
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err.message);
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [token, refresh]);
 
-        if (user) fetchWallet();
-    }, [user, token]);
-
-    if (error)
-        return (
-            <div className="container mt-5">
-                <div className="alert alert-danger text-center">{error}</div>
-            </div>
-        );
-
-    if (!user || !wallet)
-        return (
-            <div className="d-flex justify-content-center align-items-center vh-100">
-                <div className="spinner-border text-primary">
-                    <span className="visually-hidden">Loading...</span>
-                </div>
-            </div>
-        );
-
-    return (
-        <div className="container mt-5">
-            <div className="text-center mb-4">
-                <h1 className="fw-bold">Welcome back, {user.firstName}!</h1>
-                <p className="text-muted">Here's your account overview</p>
-            </div>
-
-            <div className="card mx-auto shadow-sm border-0" style={{ maxWidth: "400px" }}>
-                <div className="card-body text-center">
-                    <h5 className="card-title mb-3 text-uppercase text-secondary">
-                        Wallet Balance
-                    </h5>
-                    <h1 className="fw-bold text-success mb-3">
-                        ${wallet.balance.toFixed(2)}
-                    </h1>
-                </div>
-            </div>
-
-            <div className="text-center mt-4">
-                <Link to="/wallet/deposit" className="btn btn-primary">
-                    Deposit Funds
-                </Link>
-            </div>
-        </div>
-    );
+  return (
+    <main className="bx ax-wallet">
+      <header className="bx-head">
+        <div><span className="bx-label">Simulation / USD</span><h1>Wallet</h1></div>
+        <Link className="btn btn-dark" to="/wallet/deposit">+ Deposit funds</Link>
+      </header>
+      <div className="bx-grid">
+        <section className="bx-summary">
+          <div>
+            <span className="bx-label">Cash balance</span>
+            {error ? <p role="alert">{error}</p> :
+              <div className="bx-total" role="status">{wallet ? usd.format(wallet.balance) : "Loading…"}</div>}
+            <button className="ax-refresh" onClick={() => setRefresh(n => n + 1)}>Refresh balance ↻</button>
+          </div>
+        </section>
+        <section className="bx-panel">
+          <h2>Trading with virtual USD</h2>
+          <p>Deposits add simulated cash. A trade updates your balance when an order matches.</p>
+          <div className="bx-line"><Link to="/portfolio">View holdings →</Link></div>
+          <div className="bx-line"><Link to="/orders">Review orders →</Link></div>
+        </section>
+      </div>
+    </main>
+  );
 }
