@@ -39,4 +39,14 @@ public class OrderRepositoryAdapter implements OrderRepository {
     jpa.save(OrderEntity.fromDomain(order));
     return order;
   }
+
+  @Override
+  public boolean cancelRemaining(UUID orderId, UUID accountId) {
+    return jpa.cancelRemaining(orderId, accountId) == 1;
+  }
+
+  @Override
+  public Optional<Order> lockById(UUID orderId) {
+    return jpa.lockById(orderId).map(OrderEntity::toDomain);
+  }
 }

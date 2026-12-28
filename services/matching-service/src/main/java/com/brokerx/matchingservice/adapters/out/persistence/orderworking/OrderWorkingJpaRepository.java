@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEntity, UUID> {
 
@@ -76,4 +78,14 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
       """,
       nativeQuery = true)
   Optional<OrderWorkingEntity> lockBestBidAny(@Param("symbol") String symbol);
+
+  // PostgreSQL waits for concurrent fills and rechecks this predicate against the committed row.
+  @Transactional
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(
+      value =
+          "UPDATE orders_working SET status = 'CANCELED' WHERE order_id = ?1 AND account_id = ?2 "
+              + "AND remaining_quantity > 0 AND status IN ('WORKING', 'PARTIALLY_FILLED', 'CANCELED')",
+      nativeQuery = true)
+  int cancelRemaining(UUID orderId, UUID accountId);
 }

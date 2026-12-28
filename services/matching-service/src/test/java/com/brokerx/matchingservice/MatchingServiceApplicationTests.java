@@ -66,4 +66,56 @@ class MatchingServiceApplicationTests {
     assertEquals(earlier, market.orElseThrow().getOrderId());
     assertEquals(earlier, limit.orElseThrow().getOrderId());
   }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = OrderStatus.class,
+      names = {"WORKING", "PARTIALLY_FILLED"})
+  void cancellationRemovesOnlyOwnersUnfilledLiquidity(OrderStatus status) {
+    UUID order = UUID.randomUUID(), account = UUID.randomUUID();
+    long left = status == OrderStatus.WORKING ? 10 : 3;
+    book.saveAndFlush(
+        new OrderWorkingEntity(
+            order,
+            UUID.randomUUID(),
+            account,
+            "CANCEL",
+            Side.SELL,
+            OrderType.LIMIT,
+            TIF.DAY,
+            10,
+            left,
+            new BigDecimal("101.00"),
+            status,
+            Instant.now()));
+    assertEquals(0, book.cancelRemaining(order, UUID.randomUUID()));
+    assertEquals(order, book.lockBestAskAny("CANCEL").orElseThrow().getOrderId());
+    assertEquals(1, book.cancelRemaining(order, account));
+    assertEquals(1, book.cancelRemaining(order, account));
+    var saved = book.findById(order).orElseThrow();
+    assertEquals(OrderStatus.CANCELED, saved.getStatus());
+    assertEquals(left, saved.getRemainingQuantity());
+    assertEquals(true, book.lockBestAskAny("CANCEL").isEmpty());
+  }
+
+  @org.junit.jupiter.api.Test
+  void alreadyFilledOrderCannotBeCanceled() {
+    UUID order = UUID.randomUUID(), account = UUID.randomUUID();
+    book.saveAndFlush(
+        new OrderWorkingEntity(
+            order,
+            UUID.randomUUID(),
+            account,
+            "FILLED",
+            Side.BUY,
+            OrderType.LIMIT,
+            TIF.DAY,
+            10,
+            0,
+            new BigDecimal("101.00"),
+            OrderStatus.FILLED,
+            Instant.now()));
+    assertEquals(0, book.cancelRemaining(order, account));
+    assertEquals(OrderStatus.FILLED, book.findById(order).orElseThrow().getStatus());
+  }
 }

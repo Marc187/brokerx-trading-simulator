@@ -40,4 +40,15 @@ public class InstrumentController {
 
     return ResponseEntity.ok(instrument);
   }
+
+  @GetMapping("/{symbol}/history")
+  public ResponseEntity<?> history(@PathVariable String symbol) {
+    try {
+      return ResponseEntity.ok()
+          .cacheControl(org.springframework.http.CacheControl.noStore())
+          .body(instrumentService.history(symbol));
+    } catch (IllegalArgumentException missing) {
+      return ResponseEntity.notFound().build();
+    }
+  }
 }

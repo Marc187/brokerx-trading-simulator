@@ -53,6 +53,12 @@ public class SecurityConfig {
                         "/api/v1/*/v3/api-docs/**",
                         "/api/v1/*/docs/**")
                     .permitAll()
+                    .pathMatchers(
+                        "/api/v1/matching/**",
+                        "/api/v1/wallets/fill",
+                        "/api/v1/orders/*/status",
+                        "/api/v1/orders/*/execution-reports")
+                    .denyAll()
                     .anyExchange()
                     .authenticated())
         .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtDecoder(jwtDecoder)))

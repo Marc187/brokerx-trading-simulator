@@ -14,4 +14,8 @@ public interface OrderRepository {
   List<Order> findByAccountId(UUID accountId);
 
   Order save(Order o);
+
+  boolean cancelRemaining(UUID orderId, UUID accountId);
+
+  Optional<Order> lockById(UUID orderId);
 }

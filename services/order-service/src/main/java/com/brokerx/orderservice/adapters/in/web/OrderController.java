@@ -122,4 +122,17 @@ public class OrderController {
     orderService.recordExecutionReport(orderId, req);
     return ResponseEntity.ok().build();
   }
+
+  @DeleteMapping("/{orderId}")
+  public ResponseEntity<?> cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID orderId) {
+    return switch (orderService.cancel(orderId, UUID.fromString(jwt.getSubject()))) {
+      case CANCELED -> ResponseEntity.noContent().build();
+      case NOT_FOUND -> ResponseEntity.status(404).body(Map.of("reason", "Order not found."));
+      case CONFLICT ->
+          ResponseEntity.status(409)
+              .body(
+                  Map.of(
+                      "reason", "Order is not resting. Refresh your orders and check its status."));
+    };
+  }
 }

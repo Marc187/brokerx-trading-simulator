@@ -17,4 +17,12 @@ public interface OrderService {
   void updateOrderStatus(UUID orderId, OrderStatus newStatus);
 
   void recordExecutionReport(UUID orderId, ExecutionReportRequest report);
+
+  enum Cancellation {
+    CANCELED,
+    NOT_FOUND,
+    CONFLICT
+  }
+
+  Cancellation cancel(UUID orderId, UUID accountId);
 }

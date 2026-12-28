@@ -3,6 +3,7 @@ package com.brokerx.matchingservice.ports.out;
 import com.brokerx.matchingservice.domain.OrderWorking;
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface OrderWorkingRepository {
 
@@ -19,4 +20,6 @@ public interface OrderWorkingRepository {
 
   // Best BID (for MARKET SELL)
   Optional<OrderWorking> lockBestBidAny(String symbol);
+
+  boolean cancelRemaining(UUID orderId, UUID accountId);
 }

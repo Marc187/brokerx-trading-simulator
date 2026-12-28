@@ -4,8 +4,8 @@ import com.brokerx.walletservice.domain.Instrument;
 import com.brokerx.walletservice.ports.in.InstrumentService;
 import com.brokerx.walletservice.ports.in.dto.InstrumentDTO;
 import com.brokerx.walletservice.ports.out.InstrumentRepository;
+import java.time.Instant;
 import java.util.List;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,20 +18,26 @@ public class InstrumentServiceAdapter implements InstrumentService {
   }
 
   @Override
-  @Cacheable("allInstruments")
   public List<InstrumentDTO> getAllInstruments() {
     List<Instrument> instruments = instrumentRepository.findAllByActive(true);
 
-    return instruments.stream().map(InstrumentDTO::fromDomain).toList();
+    long tick = SimulatedQuotes.tick(Instant.now());
+    return instruments.stream().map(asset -> SimulatedQuotes.quote(asset, tick)).toList();
   }
 
   @Override
   public InstrumentDTO getInstrumentBySymbol(String symbol) {
-    Instrument instrument =
-        instrumentRepository
-            .findBySymbol(symbol)
-            .orElseThrow(() -> new IllegalArgumentException("Instrument not found: " + symbol));
+    return SimulatedQuotes.quote(find(symbol), SimulatedQuotes.tick(Instant.now()));
+  }
 
-    return InstrumentDTO.fromDomain(instrument);
+  @Override
+  public List<QuotePoint> history(String symbol) {
+    return SimulatedQuotes.history(find(symbol), SimulatedQuotes.tick(Instant.now()));
+  }
+
+  private Instrument find(String symbol) {
+    return instrumentRepository
+        .findBySymbol(symbol)
+        .orElseThrow(() -> new IllegalArgumentException("Instrument not found: " + symbol));
   }
 }

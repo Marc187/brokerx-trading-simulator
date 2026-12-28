@@ -194,4 +194,9 @@ public class MatchingServiceAdapter implements MatchingService {
       super("Fill-or-Kill order was not completely filled");
     }
   }
+
+  @Override
+  public boolean cancel(UUID orderId, UUID accountId) {
+    return orderWorkingRepository.cancelRemaining(orderId, accountId);
+  }
 }

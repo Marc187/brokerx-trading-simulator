@@ -99,12 +99,14 @@ public class OrderServiceAdapter implements OrderService {
   public void updateOrderStatus(UUID orderId, OrderStatus newStatus) {
     Order order =
         orderRepository
-            .findById(orderId)
+            .lockById(orderId)
             .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
 
     OrderStatus oldStatus = order.getStatus();
 
-    if (oldStatus == newStatus) {
+    if (oldStatus == newStatus
+        || oldStatus == OrderStatus.CANCELED
+        || oldStatus == OrderStatus.FILLED) {
       return;
     }
 
@@ -117,11 +119,36 @@ public class OrderServiceAdapter implements OrderService {
   public void recordExecutionReport(UUID orderId, ExecutionReportRequest report) {
     Order order =
         orderRepository
-            .findById(orderId)
+            .lockById(orderId)
             .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
 
+    if (order.getStatus() == OrderStatus.CANCELED || order.getStatus() == OrderStatus.FILLED)
+      return;
     order.setStatus(report.newStatus());
     order.setRemainingQuantity(report.remainingQuantity());
     orderRepository.save(order);
+  }
+
+  // Do not hold an Orders lock across HTTP: an in-flight fill may still call back to Orders.
+  @Override
+  public Cancellation cancel(UUID orderId, UUID accountId) {
+    Order order =
+        orderRepository
+            .findById(orderId)
+            .filter(o -> accountId.equals(o.getAccountId()))
+            .orElse(null);
+    if (order == null) return Cancellation.NOT_FOUND;
+    if (order.getStatus() == OrderStatus.CANCELED) return Cancellation.CANCELED;
+    if (order.getStatus() != OrderStatus.WORKING
+        && order.getStatus() != OrderStatus.PARTIALLY_FILLED) return Cancellation.CONFLICT;
+    try {
+      // Remove liquidity first. A retry after a lost reply can repeat this step safely.
+      if (!matchingService.cancel(orderId)) return Cancellation.CONFLICT;
+    } catch (RuntimeException failure) {
+      throw new MatchingOutcomeUnknown(orderId, failure);
+    }
+    return orderRepository.cancelRemaining(orderId, accountId)
+        ? Cancellation.CANCELED
+        : Cancellation.CONFLICT;
   }
 }

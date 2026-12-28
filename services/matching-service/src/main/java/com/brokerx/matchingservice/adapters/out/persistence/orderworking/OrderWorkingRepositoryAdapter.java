@@ -4,6 +4,7 @@ import com.brokerx.matchingservice.domain.OrderWorking;
 import com.brokerx.matchingservice.ports.out.OrderWorkingRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -38,5 +39,10 @@ public class OrderWorkingRepositoryAdapter implements OrderWorkingRepository {
   @Override
   public Optional<OrderWorking> lockBestBidAny(String symbol) {
     return jpa.lockBestBidAny(symbol).map(OrderWorkingEntity::toDomain);
+  }
+
+  @Override
+  public boolean cancelRemaining(UUID orderId, UUID accountId) {
+    return jpa.cancelRemaining(orderId, accountId) == 1;
   }
 }

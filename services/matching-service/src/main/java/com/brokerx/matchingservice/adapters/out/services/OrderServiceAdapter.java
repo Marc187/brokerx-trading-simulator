@@ -15,7 +15,7 @@ public class OrderServiceAdapter implements OrderService {
   private final WebClient webClient;
 
   public OrderServiceAdapter(WebClient webClient) {
-    this.webClient = webClient;
+    this.webClient = webClient.mutate().baseUrl("http://order-service:8080").build();
   }
 
   @Override

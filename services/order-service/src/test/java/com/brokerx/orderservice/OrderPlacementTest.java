@@ -10,6 +10,7 @@ import com.brokerx.orderservice.domain.OrderStatus;
 import com.brokerx.orderservice.domain.OrderType;
 import com.brokerx.orderservice.domain.Side;
 import com.brokerx.orderservice.domain.TIF;
+import com.brokerx.orderservice.ports.in.OrderService.Cancellation;
 import com.brokerx.orderservice.ports.in.dto.InstrumentDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.PositionDTO;
@@ -146,5 +147,65 @@ class OrderPlacementTest {
     assertEquals(OrderStatus.REJECTED, response.status());
     verify(orders).save(argThat(o -> o.getStatus() == OrderStatus.REJECTED));
     verifyNoInteractions(matching);
+  }
+
+  private Order stored(OrderStatus status) {
+    Order order =
+        Order.create(
+            clientId,
+            account,
+            "AAPL",
+            Side.BUY,
+            OrderType.LIMIT,
+            TIF.DAY,
+            2,
+            new BigDecimal("100"));
+    order.setStatus(status);
+    when(orders.findById(order.getId())).thenReturn(Optional.of(order));
+    return order;
+  }
+
+  @Test
+  void otherAccountCannotCancelOrIdentifyOrder() {
+    Order order = stored(OrderStatus.WORKING);
+    assertEquals(Cancellation.NOT_FOUND, service.cancel(order.getId(), UUID.randomUUID()));
+    assertEquals(Cancellation.NOT_FOUND, service.cancel(UUID.randomUUID(), account));
+    verifyNoInteractions(matching);
+  }
+
+  @Test
+  void repeatCancelIsSuccessfulWithoutResubmission() {
+    Order order = stored(OrderStatus.CANCELED);
+    assertEquals(Cancellation.CANCELED, service.cancel(order.getId(), account));
+    verifyNoInteractions(matching);
+  }
+
+  @Test
+  void matchingMustConfirmBeforeOrdersUpdates() {
+    Order order = stored(OrderStatus.PARTIALLY_FILLED);
+    UUID id = order.getId();
+    when(matching.cancel(id)).thenReturn(true);
+    when(orders.cancelRemaining(id, account)).thenReturn(true);
+    assertEquals(Cancellation.CANCELED, service.cancel(id, account));
+    var sequence = inOrder(matching, orders);
+    sequence.verify(matching).cancel(id);
+    sequence.verify(orders).cancelRemaining(id, account);
+  }
+
+  @Test
+  void losingRaceWithFillDoesNotOverwriteExecution() {
+    UUID id = stored(OrderStatus.WORKING).getId();
+    when(matching.cancel(id)).thenReturn(false);
+    assertEquals(Cancellation.CONFLICT, service.cancel(id, account));
+    verify(orders, never()).cancelRemaining(any(), any());
+  }
+
+  @Test
+  void timeoutLeavesCancellationRetryable() {
+    UUID id = stored(OrderStatus.WORKING).getId();
+    when(matching.cancel(id)).thenThrow(new IllegalStateException("timeout"));
+    assertThrows(
+        OrderServiceAdapter.MatchingOutcomeUnknown.class, () -> service.cancel(id, account));
+    verify(orders, never()).cancelRemaining(any(), any());
   }
 }

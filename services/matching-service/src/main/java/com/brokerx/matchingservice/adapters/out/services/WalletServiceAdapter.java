@@ -14,7 +14,7 @@ public class WalletServiceAdapter implements WalletService {
   private final WebClient webClient;
 
   public WalletServiceAdapter(WebClient webClient) {
-    this.webClient = webClient;
+    this.webClient = webClient.mutate().baseUrl("http://wallet-service:8080").build();
   }
 
   @Override
@@ -36,6 +36,6 @@ public class WalletServiceAdapter implements WalletService {
         .bodyValue(applyFillRequest)
         .retrieve()
         .toBodilessEntity()
-        .subscribe();
+        .block(java.time.Duration.ofSeconds(5));
   }
 }

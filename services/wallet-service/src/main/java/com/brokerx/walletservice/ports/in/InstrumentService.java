@@ -8,4 +8,8 @@ public interface InstrumentService {
   List<InstrumentDTO> getAllInstruments();
 
   InstrumentDTO getInstrumentBySymbol(String symbol);
+
+  record QuotePoint(java.time.Instant time, java.math.BigDecimal price) {}
+
+  List<QuotePoint> history(String symbol);
 }
