@@ -1,78 +1,68 @@
-name: CI (per-service, standalone Maven)
-
+name: CI
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
   push:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
 
-concurrency: ci-${{ github.ref }}
+permissions:
+  contents: read
 
 jobs:
-  build_and_unit_tests:
-    name: Build & Tests • ${{ matrix.service }}
+  backend:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: [ "auth-service", "order-service", "matching-service", "wallet-service" ]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java (Temurin 21) + cache Maven
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      # If each service has its own mvnw wrapper:
-      - name: Make Maven Wrapper executable
-        run: chmod +x ${{ matrix.service }}/mvnw
-
-      - name: Maven package (skip ITs)
-        working-directory: ${{ matrix.service }}
-        run: ./mvnw -q -B -DskipITs package
-
-      - name: Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.service }}-unit-test-reports
-          path: |
-            ${{ matrix.service }}/target/surefire-reports/*
-            ${{ matrix.service }}/target/site/jacoco/*
-          if-no-files-found: ignore
-
-      - name: Upload app jar
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.service }}-jar
-          path: ${{ matrix.service }}/target/*-SNAPSHOT.jar
-          if-no-files-found: ignore
-
-  integration_tests:
-    name: Integration Tests • ${{ matrix.service }}
-    needs: build_and_unit_tests
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [ "auth-service", "order-service", "matching-service", "wallet-service" ]
+        service: [api-gateway, auth-service, order-service, matching-service, wallet-service]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: brokerx
+          POSTGRES_USER: brokerx
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U brokerx"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: '21'
           cache: maven
-
-      - name: Make Maven Wrapper executable
-        run: chmod +x ${{ matrix.service }}/mvnw
-
-      - name: Maven verify (run ITs)
+      - name: Build and test with isolated PostgreSQL
         working-directory: ${{ matrix.service }}
-        run: ./mvnw -q -B -DskipUTs verify
+        env:
+          DB_USER: brokerx
+          DB_PASS: ci-only
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/brokerx
+          ACCESS_TOKEN: brokerx_session
+          FRONTEND_URL: http://localhost:4000/
+          SPRING_MAIL_USERNAME: test
+          SPRING_MAIL_PASSWORD: test
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          sh mvnw -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.service }}-tests
+          path: ${{ matrix.service }}/target/*-reports/*.xml
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: app
+      - run: sh scripts/init-env.sh && docker compose config --quiet

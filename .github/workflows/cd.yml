@@ -1,47 +1,18 @@
-name: CD
-
+name: Deploy local demo
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
-
-concurrency: deploy-${{ github.ref }}
-
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: brokerx-demo
 jobs:
   deploy:
-    runs-on: self-hosted
-
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: [self-hosted, linux]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Create/Update .env
+      - uses: actions/checkout@v4
+      - name: Use persistent configuration from the runner
         run: |
-          cat > .env << 'EOF'
-          FRONTEND_URL=${{ vars.FRONTEND_URL }}
-          DB_NAME=brokerx
-          DB_USER=brokerx
-          DB_PASS=${{ secrets.DB_PASS }}
-          SPRING_MAIL_USERNAME=${{ secrets.MAIL_USERNAME }}
-          SPRING_MAIL_PASSWORD=${{ secrets.MAIL_PASSWORD }}
-          JWT_SECRET=${{ secrets.JWT_SECRET }}
-          ACCESS_TOKEN=BROKERX_JWT
-          VITE_API_URL=http://localhost:8080/api/v1
-          EOF
-
-      - name: Pull and build
-        run: |
-          docker compose pull || true
-          docker compose build --no-cache
-
-      - name: Deploy with Docker Compose
-        run: |
-          docker compose down -v --remove-orphans || true
-          docker compose up -d --build
-
-      - name: Prune old images
-        run: docker image prune -f
-
-      - name: Show status
-        run: docker compose ps
+          config="$HOME/.config/brokerx/.env"
+          test -s "$config"
+          docker compose --env-file "$config" config --quiet
+          docker compose --env-file "$config" up -d --build --wait

@@ -35,6 +35,4 @@ jobs:
           cache: maven
 
       - name: Maven lint
-        run: |
-          mvn -q -B -DskipTests spotless:check || \
-          mvn -q -B -DskipTests checkstyle:check
+        run: mvn -q -B -DskipTests spotless:check
