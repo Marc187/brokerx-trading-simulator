@@ -2,11 +2,11 @@
 
 BrokerX is a simulated brokerage for exploring how a trading system handles orders across service boundaries. A React client lets you register, deposit virtual funds, submit orders and inspect your portfolio. The Java matching engine pairs compatible orders in a PostgreSQL order book.
 
-[Architecture evolution](docs/architecture/evolution.md) · [Order placement](order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) · [Matching engine](matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
+[Requirements](docs/requirements.md) · [Documentation](docs/README.md) · [Architecture evolution](docs/architecture/evolution.md) · [Order placement](services/order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) · [Matching engine](services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
 
 ## Run locally
 
-Use Docker with Linux containers and Docker Compose v2.17 or newer. From the repository root, generate a local `.env` once using the command for your shell. Keep that file private.
+If the previous course stack is running, stop it first to free the local ports. This project uses separate database volumes under the Compose name `brokerx-portfolio`. Use Docker with Linux containers and Docker Compose v2.17 or newer. From the repository root, generate a local `.env` once using the command for your shell. Keep that file private.
 
 **PowerShell 7**
 
@@ -38,7 +38,7 @@ Use `docker compose logs --tail=100 order-service matching-service` to investiga
 
 On a fresh local order book, run `python scripts/smoke.py` with Python 3.10 or newer. This creates a fictional account, reads its verification link from Mailpit, checks the balance after a virtual deposit, and submits a resting AAPL order. The account and order persist in the local database. A pre-existing compatible sell order can change the expected outcome.
 
-CI runs the Java tests against isolated PostgreSQL databases and builds the React app. Deployment is manual on a private, self-hosted Linux runner with an existing `~/.config/brokerx/.env` file. It preserves the database volumes.
+CI runs the Java tests against isolated PostgreSQL databases and builds the React app. The Docker workflow runs the complete demo on a disposable GitHub-hosted runner. The course version deployed to a university VM. No VM credentials or self-hosted runner are required.
 
 ## How orders move
 
@@ -66,9 +66,21 @@ Arrows between services represent logical REST calls. Each of the four domain se
 
 For example, a buy limit of $176 can match a resting sell at $175. If the buyer wants five shares and the seller offers two, the engine trades two at $175, then looks for another eligible seller for the remaining three. It sends a fill to Wallet and reports the updated quantities to Orders.
 
+## Repository layout
+
+| Directory | Contents |
+| --- | --- |
+| [services](services/) | Gateway and four active Spring Boot services, plus two inactive prototypes |
+| [frontend](frontend/) | React client |
+| [infrastructure](infrastructure/) | NGINX, Prometheus and Grafana provisioning |
+| [tests/load](tests/load/) | Local k6 read and order profiles |
+| [docs](docs/) | Requirements, decisions and architecture views |
+
+From the root, `mvn validate` checks the active module structure with Java 21. For each service the CI workflow publishes test results and a JaCoCo HTML report. The [Docker workflow](.github/workflows/docker-smoke.yml) tests the API against a fresh stack.
+
 ## Observe a request
 
-- Check [Prometheus targets](http://localhost:9090/targets) for the gateway and four domain services. The [scrape configuration](infra/prometheus/prometheus.yml) uses ten-second intervals.
+- Check [Prometheus targets](http://localhost:9090/targets) for the gateway and four domain services. The [scrape configuration](infrastructure/prometheus/prometheus.yml) uses ten-second intervals.
 - Open the preconfigured [Golden Signals dashboard](http://localhost:3000/d/brokerx-signals) using the local defaults (`admin` / `admin`). Generate traffic in the app and compare request rates and latency across services.
 
 ## Scope

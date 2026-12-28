@@ -32,9 +32,9 @@ sequenceDiagram
 
 ### Reading the code
 
-- [Order placement](../../order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) checks for an existing client order ID within an account before saving an order. A lookup alone cannot establish safety under concurrent retries.
-- [The HTTP adapter](../../order-service/src/main/java/com/brokerx/orderservice/adapters/out/MatchingServiceAdapter.java) waits for Matching to respond. Despite the method name `enqueueForMatching`, there is no durable queue.
-- [The matching loop](../../matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java) executes at the resting order's price. Queries prioritize price and then creation time. PostgreSQL's `SKIP LOCKED` can bypass a better-priced locked row under contention, so strict global ordering is unproven.
+- [Order placement](../../services/order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) checks for an existing client order ID within an account before saving an order. A lookup alone cannot establish safety under concurrent retries.
+- [The HTTP adapter](../../services/order-service/src/main/java/com/brokerx/orderservice/adapters/out/MatchingServiceAdapter.java) waits for Matching to respond. Despite the method name `enqueueForMatching`, there is no durable queue.
+- [The matching loop](../../services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java) executes at the resting order's price. Queries prioritize price and then creation time. PostgreSQL's `SKIP LOCKED` can bypass a better-priced locked row under contention, so strict global ordering is unproven.
 - A market order with DAY validity is rejected. Immediate-or-cancel cancels the unfilled remainder. The fill-or-kill precheck considers a single resting order, so several smaller orders cannot jointly satisfy that precheck.
 
 ### Failure case worth testing

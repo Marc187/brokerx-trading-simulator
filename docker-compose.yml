@@ -1,4 +1,4 @@
-name: brokerx
+name: brokerx-portfolio
 
 networks:
   public:
@@ -20,7 +20,7 @@ services:
   prometheus:
     image: prom/prometheus:latest
     volumes:
-      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=15d"]
     ports: ["127.0.0.1:9090:9090"]
     networks: [ public, internal ]
@@ -28,8 +28,8 @@ services:
   grafana:
     image: grafana/grafana:latest
     volumes:
-      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./brokerx_golden_signals.json:/etc/grafana/brokerx/signals.json:ro
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/signals.json:/etc/grafana/brokerx/signals.json:ro
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
@@ -40,13 +40,13 @@ services:
   nginx-proxy:
     image: nginx:1.27-alpine
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     networks:
       - internal
 
   frontend:
     build:
-      context: ./app
+      context: ./frontend
       args:
         VITE_API_URL: ${VITE_API_URL}
         VITE_APP_NAME: BrokerX
@@ -57,7 +57,7 @@ services:
 
   api-gateway:
     build:
-      context: ./api-gateway
+      context: ./services/api-gateway
     environment:
       JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
       ACCESS_TOKEN: ${ACCESS_TOKEN}
@@ -74,7 +74,7 @@ services:
 
   auth-service:
     build:
-      context: ./auth-service
+      context: ./services/auth-service
     depends_on:
       auth-db:
         condition: service_healthy
@@ -117,7 +117,7 @@ services:
 
   wallet-service:
     build:
-      context: ./wallet-service
+      context: ./services/wallet-service
     depends_on:
       wallet-db:
         condition: service_healthy
@@ -154,7 +154,7 @@ services:
 
   order-service:
     build:
-      context: ./order-service
+      context: ./services/order-service
     depends_on:
       order-db:
         condition: service_healthy
@@ -192,7 +192,7 @@ services:
 
   matching-service:
     build:
-      context: ./matching-service
+      context: ./services/matching-service
     depends_on:
       matching-db:
         condition: service_healthy

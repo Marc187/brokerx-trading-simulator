@@ -1,17 +1,14 @@
-<build>
-  <plugins>
-    <plugin>
-      <groupId>com.diffplug.spotless</groupId>
-      <artifactId>spotless-maven-plugin</artifactId>
-      <version>2.43.0</version>
-      <configuration>
-        <java>
-          <googleJavaFormat version="1.17.0"/>
-          <removeUnusedImports/>
-          <importOrder/>
-          <target>**/src/**/*.java</target>
-        </java>
-      </configuration>
-    </plugin>
-  </plugins>
-</build>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.brokerx</groupId>
+  <artifactId>brokerx</artifactId>
+  <version>1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <modules>
+    <module>services/api-gateway</module>
+    <module>services/auth-service</module>
+    <module>services/wallet-service</module>
+    <module>services/order-service</module>
+    <module>services/matching-service</module>
+  </modules>
+</project>
