@@ -16,11 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         module:
-          - ./auth-service
-          - ./wallet-service
-          - ./order-service
-          - ./matching-service
-          - ./api-gateway
+          - services/auth-service
+          - services/wallet-service
+          - services/order-service
+          - services/matching-service
+          - services/api-gateway
     defaults:
       run:
         working-directory: ${{ matrix.module }}
@@ -35,4 +35,4 @@ jobs:
           cache: maven
 
       - name: Maven lint
-        run: mvn -q -B -DskipTests spotless:check
+        run: sh mvnw -q -B -ntp -DskipTests spotless:check

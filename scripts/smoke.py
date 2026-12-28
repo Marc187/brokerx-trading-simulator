@@ -50,12 +50,31 @@ if __name__ == "__main__":
     wallet = request("/wallets/me", token=jwt)
     if wallet["balance"] != 1000:
         raise SystemExit("Unexpected wallet balance")
-    order = request("/orders", {"clientOrderId": str(uuid.uuid4()), "symbol": "AAPL",
-                    "side": "BUY", "type": "LIMIT", "quantity": 1, "limitPrice": 175,
-                    "tif": "DAY"}, jwt)
-    orders = request("/orders/me", token=jwt)
-    if not orders or "AAPL" not in json.dumps(orders):
-        raise SystemExit("Order missing from history")
+    client_order_id = str(uuid.uuid4())
+    order = request("/orders", {
+        "clientOrderId": client_order_id,
+        "symbol": "AAPL",
+        "side": "BUY",
+        "type": "LIMIT",
+        "quantity": 1,
+        "limitPrice": 175,
+        "tif": "DAY",
+    }, jwt)
     if order.get("status") != "WORKING":
         raise SystemExit("Expected a resting order on a fresh order book")
+    orders = request("/orders/me", token=jwt)
+    matching = [item for item in orders if item["clientOrderId"] == client_order_id]
+    if len(matching) != 1:
+        raise SystemExit("Expected exactly one matching order in history")
+    expected = {
+        "id": order["orderId"],
+        "symbol": "AAPL",
+        "side": "BUY",
+        "status": "WORKING",
+        "remainingQuantity": 1,
+        "limitPrice": 175,
+    }
+    for key, value in expected.items():
+        if matching[0].get(key) != value:
+            raise SystemExit(f"Unexpected {key} in order history")
     print("OK: virtual deposit and resting AAPL order")

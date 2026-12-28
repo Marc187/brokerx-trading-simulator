@@ -1,0 +1,108 @@
+package com.brokerx.orderservice;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.brokerx.orderservice.adapters.out.PreTradeChecksAdapter;
+import com.brokerx.orderservice.application.OrderServiceAdapter;
+import com.brokerx.orderservice.domain.Order;
+import com.brokerx.orderservice.domain.OrderStatus;
+import com.brokerx.orderservice.domain.OrderType;
+import com.brokerx.orderservice.domain.Side;
+import com.brokerx.orderservice.domain.TIF;
+import com.brokerx.orderservice.ports.in.dto.InstrumentDTO;
+import com.brokerx.orderservice.ports.in.dto.OrderCommand;
+import com.brokerx.orderservice.ports.in.dto.PositionDTO;
+import com.brokerx.orderservice.ports.out.MatchingService;
+import com.brokerx.orderservice.ports.out.OrderRepository;
+import com.brokerx.orderservice.ports.out.WalletService;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class OrderPlacementTest {
+  private final WalletService wallet = mock(WalletService.class);
+  private final MatchingService matching = mock(MatchingService.class);
+  private final OrderRepository orders = mock(OrderRepository.class);
+  private final OrderServiceAdapter service =
+      new OrderServiceAdapter(orders, new PreTradeChecksAdapter(wallet), matching);
+  private final UUID account = UUID.randomUUID();
+  private final UUID clientId = UUID.randomUUID();
+
+  private OrderCommand limit(Side side, String price) {
+    when(wallet.getInstrumentBySymbol("AAPL"))
+        .thenReturn(
+            new InstrumentDTO(
+                "AAPL",
+                "Apple",
+                new BigDecimal("100"),
+                new BigDecimal("0.01"),
+                BigDecimal.TEN,
+                true,
+                Instant.EPOCH));
+    when(orders.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    return new OrderCommand(
+        account, clientId, "AAPL", side, OrderType.LIMIT, TIF.DAY, 2, new BigDecimal(price));
+  }
+
+  @Test
+  void replayReturnsExistingOrderWithoutResubmitting() {
+    var cmd = limit(Side.BUY, "100");
+    var prior =
+        Order.create(
+            clientId, account, "AAPL", Side.BUY, OrderType.LIMIT, TIF.DAY, 2, cmd.limitPrice());
+    prior.setStatus(OrderStatus.FILLED);
+    when(orders.findByAccountIdAndClientOrderId(account, clientId)).thenReturn(Optional.of(prior));
+    var result = service.placeOrder(cmd);
+    assertEquals(prior.getId(), result.orderId());
+    assertEquals(OrderStatus.FILLED, result.status());
+    verify(orders, never()).save(any());
+    verifyNoInteractions(wallet, matching);
+  }
+
+  @Test
+  void exactBuyingPowerAcceptsAtUpperBandAndPersistsBeforeMatching() {
+    when(wallet.getBalance(account)).thenReturn(new BigDecimal("220.00"));
+    var response = service.placeOrder(limit(Side.BUY, "110.00"));
+    assertEquals(OrderStatus.WORKING, response.status());
+    var sequence = inOrder(orders, matching);
+    sequence.verify(orders).save(argThat(o -> response.orderId().equals(o.getId())));
+    sequence
+        .verify(matching)
+        .enqueueForMatching(argThat(o -> response.orderId().equals(o.getId())));
+  }
+
+  @Test
+  void rejectsInsufficientFundsUsingLimitPriceInsteadOfQuote() {
+    when(wallet.getBalance(account)).thenReturn(new BigDecimal("219.99"));
+    reject(limit(Side.BUY, "110.00"));
+  }
+
+  @Test
+  void refusesToSellMoreSharesThanOwned() {
+    when(wallet.getPosition(account, "AAPL"))
+        .thenReturn(
+            new PositionDTO(UUID.randomUUID(), account, "AAPL", BigInteger.ONE, Instant.EPOCH));
+    reject(limit(Side.SELL, "100"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"100.001", "89.99", "110.01"})
+  void rejectsOffTickAndOutOfBandOrders(String price) {
+    when(wallet.getBalance(account)).thenReturn(new BigDecimal("1000"));
+    reject(limit(Side.BUY, price));
+    verify(wallet, never()).getBalance(any());
+  }
+
+  private void reject(OrderCommand cmd) {
+    var response = service.placeOrder(cmd);
+    assertEquals(OrderStatus.REJECTED, response.status());
+    verify(orders).save(argThat(o -> o.getStatus() == OrderStatus.REJECTED));
+    verifyNoInteractions(matching);
+  }
+}

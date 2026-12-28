@@ -1,0 +1,45 @@
+name: Docker smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: brokerx-ci
+      COMPOSE_PARALLEL_LIMIT: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate disposable configuration
+        run: |
+          sh scripts/init-env.sh
+          docker compose config --quiet
+      - name: Build and wait for service health checks
+        run: |
+          docker compose build
+          docker compose up -d --no-build --wait --wait-timeout 240
+      - name: Verify frontend, email, authentication, wallet and order history
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-connrefused --max-time 15 http://127.0.0.1:4000/ >/dev/null
+          python3 scripts/smoke.py
+      - name: Report container status
+        if: failure()
+        run: docker compose ps --all
+      - name: Stop the disposable stack
+        if: always()
+        run: if [ -f .env ]; then docker compose down --remove-orphans; fi
