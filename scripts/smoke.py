@@ -1,0 +1,61 @@
+"""Exercise a local BrokerX stack with one new fictional account and order."""
+import json
+import re
+import secrets
+import time
+import uuid
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+API = "http://127.0.0.1:8080/api/v1"
+MAIL = "http://127.0.0.1:8025/api/v1"
+email = f"demo-{uuid.uuid4().hex}@example.test"
+credentials = {"email": email, "password": secrets.token_hex(12) + "Bx9!"}
+
+
+def request(path, payload=None, token=None, base=API):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = None if payload is None else json.dumps(payload).encode()
+    name = path.split("?")[0]
+    try:
+        with urlopen(Request(base + path, data, headers), timeout=20) as response:
+            body = response.read()
+            print(response.status, name)
+            if body and "json" in response.headers.get_content_type():
+                return json.loads(body)
+    except HTTPError as exc:
+        raise SystemExit(f"{name} returned HTTP {exc.code}") from None
+
+
+def verification_token():
+    for _ in range(20):
+        messages = request("/messages", base=MAIL)["messages"]
+        for message in messages:
+            if any(to["Address"] == email for to in message["To"]):
+                mail = request("/message/" + message["ID"], base=MAIL)
+                match = re.search(r"verify-email\?token=([\w.-]+)", mail["Text"] + mail["HTML"])
+                if match:
+                    return match[1]
+        time.sleep(1)
+    raise SystemExit("Verification link missing from the local Mailpit inbox")
+
+
+if __name__ == "__main__":
+    request("/auth/register", dict(credentials, firstName="Demo", lastName="Trader"))
+    request("/auth/verify-email?token=" + verification_token(), {})
+    jwt = request("/auth/login", credentials)["token"]
+    request("/wallets/deposit", {"amount": 1000}, jwt)
+    wallet = request("/wallets/me", token=jwt)
+    if wallet["balance"] != 1000:
+        raise SystemExit("Unexpected wallet balance")
+    order = request("/orders", {"clientOrderId": str(uuid.uuid4()), "symbol": "AAPL",
+                    "side": "BUY", "type": "LIMIT", "quantity": 1, "limitPrice": 175,
+                    "tif": "DAY"}, jwt)
+    orders = request("/orders/me", token=jwt)
+    if not orders or "AAPL" not in json.dumps(orders):
+        raise SystemExit("Order missing from history")
+    if order.get("status") != "WORKING":
+        raise SystemExit("Expected a resting order on a fresh order book")
+    print("OK: virtual deposit and resting AAPL order")

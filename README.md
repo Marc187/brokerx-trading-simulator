@@ -1,0 +1,78 @@
+# BrokerX
+
+BrokerX is a simulated brokerage for exploring how a trading system handles orders across service boundaries. A React client lets you register, deposit virtual funds, submit orders and inspect your portfolio. The Java matching engine pairs compatible orders in a PostgreSQL order book.
+
+[Architecture evolution](docs/architecture/evolution.md) · [Order placement](order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) · [Matching engine](matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
+
+## Run locally
+
+Use Docker with Linux containers and Docker Compose v2.17 or newer. From the repository root, generate a local `.env` once using the command for your shell. Keep that file private.
+
+**PowerShell 7**
+
+```powershell
+./scripts/init-env.ps1
+```
+
+**Linux or macOS**
+
+```sh
+sh scripts/init-env.sh
+```
+
+Build and start the stack, then check its status.
+
+```sh
+docker compose up -d --build --wait
+docker compose ps
+```
+
+1. Open [BrokerX](http://localhost:4000/) and register with a fictional email address.
+2. Open the verification message in [Mailpit](http://localhost:8025/) and follow the link. Mail stays in the local inbox.
+3. Sign in and deposit 1,000 virtual dollars. Check that your wallet reflects the deposit.
+4. Submit a **BUY** order for one **AAPL** share with type **LIMIT**, price **175.00** and time in force **DAY**. Inspect your order history. Without a compatible seller, the order should remain open. Quotes are seeded and do not create liquidity.
+
+Use `docker compose logs --tail=100 order-service matching-service` to investigate order failures. Stop with `docker compose down`. Database volumes persist between runs.
+
+## Verify the demo
+
+On a fresh local order book, run `python scripts/smoke.py` with Python 3.10 or newer. This creates a fictional account, reads its verification link from Mailpit, checks the balance after a virtual deposit, and submits a resting AAPL order. The account and order persist in the local database. A pre-existing compatible sell order can change the expected outcome.
+
+CI runs the Java tests against isolated PostgreSQL databases and builds the React app. Deployment is manual on a private, self-hosted Linux runner with an existing `~/.config/brokerx/.env` file. It preserves the database volumes.
+
+## How orders move
+
+```mermaid
+flowchart LR
+    UI[React] --> GW[Spring Cloud Gateway]
+    GW --> N[NGINX]
+    N --> A[Auth]
+    N --> W[Wallet]
+    N --> O[Orders]
+    N --> M[Matching]
+    O -->|Submit order| M
+    M -->|Execution reports| O
+    M -->|Apply fill| W
+```
+
+Arrows between services represent logical REST calls. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
+
+| Service | Responsibility | Example routes relative to the API base |
+| --- | --- | --- |
+| Auth | Registration, email verification and JWT sessions | `POST /auth/register`, `POST /auth/login` |
+| Wallet | Cash, positions and instrument reference prices | `GET /wallets/me`, `GET /instruments` |
+| Orders | Pre-trade checks, order history and execution reports | `POST /orders`, `GET /orders/me` |
+| Matching | Select resting orders and record trades | `POST /matching` (internal workflow) |
+
+For example, a buy limit of $176 can match a resting sell at $175. If the buyer wants five shares and the seller offers two, the engine trades two at $175, then looks for another eligible seller for the remaining three. It sends a fill to Wallet and reports the updated quantities to Orders.
+
+## Observe a request
+
+- Check [Prometheus targets](http://localhost:9090/targets) for the gateway and four domain services. The [scrape configuration](infra/prometheus/prometheus.yml) uses ten-second intervals.
+- Open the preconfigured [Golden Signals dashboard](http://localhost:3000/d/brokerx-signals) using the local defaults (`admin` / `admin`). Generate traffic in the app and compare request rates and latency across services.
+
+## Scope
+
+BrokerX began as a LOG430 software architecture project at École de technologie supérieure (ÉTS). Use fictional data and local credentials only. The simulator has no connection to a real exchange.
+
+The current implementation uses synchronous HTTP. The event-driven design, transactional outbox, choreographed saga, live market feed and execution notifications remain proposed work. The Market and Notification service skeletons are excluded from the local stack. The [architecture notes](docs/architecture/evolution.md) distinguish those goals from the running system and explain what happens when a service fails.

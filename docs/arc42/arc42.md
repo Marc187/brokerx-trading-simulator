@@ -1,3 +1,5 @@
+> **Document de cours archivé.** Certaines sections décrivent la cible événementielle. Pour le fonctionnement actuel en HTTP, voir [l’évolution architecturale](../architecture/evolution.md).
+
 # BrokerX - Documentation d’Architecture
 Ce document, basé sur le modèle arc42, décrit l’architecture de la plateforme de courtage en ligne **BrokerX** dans le cadre du projet LOG430 (Phase 2).
 
@@ -453,5 +455,3 @@ Les risques les plus critiques concernent la **performance (latence élevée)** 
 | **SSH**                  | *Secure Shell* : protocole sécurisé pour l’administration et la communication à distance                                                                            |
 | **BD (Base de données)** | Système de stockage structuré des données persistantes, ici PostgreSQL                                                                                              |
 | **Container (Docker)**   | Unité logicielle standardisée qui regroupe le code et ses dépendances pour garantir un déploiement portable et reproductible                                        |
-
-

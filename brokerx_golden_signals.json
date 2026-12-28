@@ -1,14 +1,5 @@
 {
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus",
-      "description": "Select your Prometheus data source when importing",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    }
-  ],
+  "uid": "brokerx-signals",
   "title": "BrokerX – Golden Signals",
   "timezone": "browser",
   "schemaVersion": 38,
@@ -28,7 +19,7 @@
         "hide": 0,
         "datasource": {
           "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
+          "uid": "brokerx-prometheus"
         },
         "definition": "label_values(http_server_requests_seconds_count, application)",
         "query": {
@@ -81,7 +72,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "brokerx-prometheus"
           },
           "expr": "histogram_quantile(0.95,\n  sum by (le, application, method, uri)(\n    rate(http_server_requests_seconds_bucket{application=~\"$application|.*\"}[5m])\n  )\n)",
           "legendFormat": "{{application}} {{method}} {{uri}}"
@@ -124,7 +115,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "brokerx-prometheus"
           },
           "expr": "sum by (application, method, uri)(\n  rate(http_server_requests_seconds_count{application=~\"$application|.*\"}[1m])\n)",
           "legendFormat": "{{application}} {{method}} {{uri}}"
@@ -167,7 +158,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "brokerx-prometheus"
           },
           "expr": "sum by (application, status)(\n  rate(http_server_requests_seconds_count{status!~\"2..\", application=~\"$application|.*\"}[5m])\n)",
           "legendFormat": "{{application}} status={{status}}"
@@ -210,7 +201,7 @@
           "refId": "D",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "brokerx-prometheus"
           },
           "expr": "process_cpu_usage{application=~\"$application|.*\"}",
           "legendFormat": "{{application}}"

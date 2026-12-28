@@ -131,3 +131,6 @@ bin/
 !pom.xml
 !vite.config.*
 !tsconfig.*
+
+# Original academic report contains a student identifier
+/docs/rapport/log430-rapport-projet-phase-3.pdf

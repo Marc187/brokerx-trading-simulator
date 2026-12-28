@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: BrokerX
+    type: file
+    options:
+      path: /etc/grafana/brokerx

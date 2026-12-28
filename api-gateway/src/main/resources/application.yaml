@@ -113,6 +113,6 @@ spring:
 
 logging:
   level:
-    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
     reactor.netty.http.client: INFO
-    org.springframework.security: DEBUG
+    org.springframework.security: INFO

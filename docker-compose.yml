@@ -1,8 +1,7 @@
-name: log430-brokerx
+name: brokerx
 
 networks:
   public:
-  egress: # for outbound services (gmail)
   internal:
     internal: true
 
@@ -11,83 +10,64 @@ volumes:
   wallet_db_data:
   order_db_data:
   matching_db_data:
-  market_db_data:
 
 services:
-  # kafka:
-  #   image: confluentinc/cp-kafka:7.6.0
-  #   container_name: kafka
-  #   ports:
-  #     - "9092:9092"
-  #   environment:
-  #     KAFKA_NODE_ID: 1
-  #     KAFKA_PROCESS_ROLES: broker,controller
-  #     KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
-  #     KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-  #     KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-  #     KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-  #     KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
-  #   networks:
-  #     - internal
+  mailpit:
+    image: axllent/mailpit:v1.21
+    networks: [ public, internal ]
+    ports: ["127.0.0.1:8025:8025"]
 
   prometheus:
     image: prom/prometheus:latest
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=15d"]
-    ports: ["9090:9090"]
-    networks: [ internal ]
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [ public, internal ]
 
   grafana:
     image: grafana/grafana:latest
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./brokerx_golden_signals.json:/etc/grafana/brokerx/signals.json:ro
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
-    ports: ["3000:3000"]
+    ports: ["127.0.0.1:3000:3000"]
     depends_on: [ prometheus ]
     networks: [ public, internal ]
 
   nginx-proxy:
     image: nginx:1.27-alpine
-    depends_on:
-      - frontend
-      - api-gateway
-    ports:
-      - "5000:5000"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
     networks:
       - internal
 
   frontend:
     build:
       context: ./app
-      additional_contexts:
-        shared: .
       args:
         VITE_API_URL: ${VITE_API_URL}
         VITE_APP_NAME: BrokerX
     ports:
-      - "4000:80"
+      - "127.0.0.1:4000:80"
     networks:
       - public
 
   api-gateway:
     build:
       context: ./api-gateway
-      additional_contexts:
-        shared: .
     environment:
-      JWT_SECRET: ${JWT_SECRET}
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
       ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - public
       - internal
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -95,8 +75,6 @@ services:
   auth-service:
     build:
       context: ./auth-service
-      additional_contexts:
-        shared: .
     depends_on:
       auth-db:
         condition: service_healthy
@@ -104,16 +82,19 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/auth-db
       DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
-      JWT_SECRET: ${JWT_SECRET}
+      DB_PASS: ${DB_PASS:?Run scripts/init-env first}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      SPRING_MAIL_USERNAME: demo@brokerx.test
+      SPRING_MAIL_PASSWORD: ""
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
       ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
-      - egress
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/auth/actuator/health | grep -q '\"status\":\"UP\"'"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/auth/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -123,9 +104,9 @@ services:
     environment:
       POSTGRES_DB: auth-db
       POSTGRES_USER: ${DB_USER:-brokerx}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:?Run scripts/init-env first}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -137,8 +118,6 @@ services:
   wallet-service:
     build:
       context: ./wallet-service
-      additional_contexts:
-        shared: .
     depends_on:
       wallet-db:
         condition: service_healthy
@@ -146,12 +125,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://wallet-db:5432/wallet-db
       DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
+      DB_PASS: ${DB_PASS:?Run scripts/init-env first}
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/wallets/actuator/health | grep -q '\"status\":\"UP\"'"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/wallets/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -161,9 +141,9 @@ services:
     environment:
       POSTGRES_DB: wallet-db
       POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:?Run scripts/init-env first}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -175,8 +155,6 @@ services:
   order-service:
     build:
       context: ./order-service
-      additional_contexts:
-        shared: .
     depends_on:
       order-db:
         condition: service_healthy
@@ -184,12 +162,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://order-db:5432/order-db
       DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
+      DB_PASS: ${DB_PASS:?Run scripts/init-env first}
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/orders/actuator/health | grep -q '\"status\":\"UP\"'"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/orders/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -199,9 +178,9 @@ services:
     environment:
       POSTGRES_DB: order-db
       POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:?Run scripts/init-env first}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -214,8 +193,6 @@ services:
   matching-service:
     build:
       context: ./matching-service
-      additional_contexts:
-        shared: .
     depends_on:
       matching-db:
         condition: service_healthy
@@ -223,12 +200,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       SPRING_DATASOURCE_URL: jdbc:postgresql://matching-db:5432/matching-db
       DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
+      DB_PASS: ${DB_PASS:?Run scripts/init-env first}
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/init-env first}
+      ACCESS_TOKEN: ${ACCESS_TOKEN}
     networks:
       - internal
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/matching/actuator/health | grep -q '\"status\":\"UP\"'"]
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/matching/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -238,9 +216,9 @@ services:
     environment:
       POSTGRES_DB: matching-db
       POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_PASSWORD: ${DB_PASS:?Run scripts/init-env first}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -248,57 +226,3 @@ services:
       - matching_db_data:/var/lib/postgresql/data
     networks:
       - internal
-
-  market-service:
-    build:
-      context: ./market-service
-      additional_contexts:
-        shared: .
-    depends_on:
-      market-db:
-        condition: service_healthy
-    environment:
-      FRONTEND_URL: ${FRONTEND_URL}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://market-db:5432/market-db
-      DB_USER: ${DB_USER}
-      DB_PASS: ${DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/market/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
-
-  market-db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: market-db
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASS}
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U brokerx -d brokerx"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    volumes:
-      - market_db_data:/var/lib/postgresql/data
-    networks:
-      - internal
-
-  notification-service:
-    build:
-      context: ./notification-service
-      additional_contexts:
-        shared: .
-    environment:
-      FRONTEND_URL: ${FRONTEND_URL}
-      JWT_SECRET: ${JWT_SECRET}
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/notification/actuator/health | grep -q '\"status\":\"UP\"'"]
-      interval: 10s
-      timeout: 3s
-      retries: 10
