@@ -34,6 +34,8 @@ public class PreTradeChecksAdapter implements PreTradeChecks {
       return;
     }
 
+    if (instrument == null || !instrument.active()) fail("Instrument is unavailable for trading.");
+
     if (orderCommand.orderType() == OrderType.LIMIT) {
       if (orderCommand.limitPrice() == null) fail("Limit price is required.");
       if (!tickOk(orderCommand.limitPrice(), instrument.tickSize()))
@@ -84,7 +86,7 @@ public class PreTradeChecksAdapter implements PreTradeChecks {
         return;
       }
 
-      if (!(position.quantity().compareTo(BigInteger.valueOf(orderCommand.quantity())) >= 0))
+      if (position.quantity().compareTo(BigInteger.valueOf(orderCommand.quantity())) < 0)
         fail(
             "Not enough shares to sell. Current Shares for "
                 + orderCommand.symbol()
@@ -102,16 +104,5 @@ public class PreTradeChecksAdapter implements PreTradeChecks {
 
   private static void fail(String code) {
     throw new PreTradeException(code);
-  }
-
-  public static class PreTradeException extends RuntimeException {
-
-    public PreTradeException(String message) {
-      super(message);
-    }
-
-    public PreTradeException(String message, Throwable cause) {
-      super(message, cause);
-    }
   }
 }

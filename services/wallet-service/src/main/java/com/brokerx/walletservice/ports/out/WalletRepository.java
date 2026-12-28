@@ -9,5 +9,8 @@ import org.springframework.stereotype.Repository;
 public interface WalletRepository {
   Wallet save(Wallet wallet);
 
+  /** Return a wallet with an exclusive row lock until the caller's transaction completes. */
+  Wallet lockOrCreate(UUID accountId);
+
   Optional<Wallet> findByAccountId(UUID accountId);
 }

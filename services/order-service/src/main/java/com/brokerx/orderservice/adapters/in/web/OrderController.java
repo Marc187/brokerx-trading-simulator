@@ -3,17 +3,20 @@ package com.brokerx.orderservice.adapters.in.web;
 import com.brokerx.orderservice.adapters.in.web.forms.ExecutionReportRequest;
 import com.brokerx.orderservice.adapters.in.web.forms.OrderForm;
 import com.brokerx.orderservice.adapters.in.web.forms.StatusUpdateRequest;
+import com.brokerx.orderservice.application.OrderServiceAdapter.MatchingOutcomeUnknown;
 import com.brokerx.orderservice.ports.in.OrderService;
 import com.brokerx.orderservice.ports.in.dto.OrderCommand;
 import com.brokerx.orderservice.ports.in.dto.OrderDTO;
 import com.brokerx.orderservice.ports.in.dto.OrderResponse;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -25,6 +28,21 @@ public class OrderController {
 
   public OrderController(OrderService orderService) {
     this.orderService = orderService;
+  }
+
+  @ExceptionHandler(MatchingOutcomeUnknown.class)
+  ResponseEntity<?> unknownOutcome(MatchingOutcomeUnknown ex) {
+    log.warn("Matching outcome unknown for order {}", ex.orderId);
+    return ResponseEntity.status(502)
+        .body(Map.of("orderId", ex.orderId, "reason", ex.getMessage()));
+  }
+
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ResponseEntity<?> invalidOrder(MethodArgumentNotValidException ex) {
+    var field = ex.getBindingResult().getFieldError();
+    String reason =
+        field == null ? "Invalid order." : field.getField() + ": " + field.getDefaultMessage();
+    return ResponseEntity.badRequest().body(Map.of("reason", reason));
   }
 
   @GetMapping("/me")

@@ -1,3 +1,5 @@
 package com.brokerx.authservice.ports.in.dto;
 
-public record AccountLoginCommand(String email, String password) {}
+import jakarta.validation.constraints.NotBlank;
+
+public record AccountLoginCommand(@NotBlank String email, @NotBlank String password) {}

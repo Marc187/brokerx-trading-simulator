@@ -16,7 +16,6 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +42,7 @@ public class WalletServiceAdapter implements WalletService {
   @Override
   @Transactional
   public BigDecimal deposit(DepositFundsCommand cmd) {
+    if (cmd.accountId() == null) throw new IllegalArgumentException("Account ID cannot be null");
     if (cmd.amount() == null || cmd.amount().compareTo(MIN) < 0 || cmd.amount().compareTo(MAX) > 0)
       throw new IllegalArgumentException("Amount out of allowed range [10, 100000]");
 
@@ -52,7 +52,7 @@ public class WalletServiceAdapter implements WalletService {
       throw new IllegalStateException("Payment not accepted");
     }
 
-    Wallet wallet = ensureWallet(cmd.accountId());
+    Wallet wallet = walletRepository.lockOrCreate(cmd.accountId());
 
     wallet.deposit(cmd.amount());
     Wallet newWallet = walletRepository.save(wallet);
@@ -78,33 +78,13 @@ public class WalletServiceAdapter implements WalletService {
     return WalletDTO.fromDomain(wallet);
   }
 
-  @Transactional
-  protected Wallet ensureWallet(UUID accountId) {
+  private Wallet ensureWallet(UUID accountId) {
     if (accountId == null) {
       throw new IllegalArgumentException("Account ID cannot be null");
     }
-
     return walletRepository
         .findByAccountId(accountId)
-        .orElseGet(
-            () -> {
-              Wallet newWallet = Wallet.create(accountId);
-
-              try {
-                return walletRepository.save(newWallet);
-              } catch (DataIntegrityViolationException e) {
-                log.warn(
-                    "Race condition detected: wallet already created for accountId={}", accountId);
-                // If two threads try to create the wallet simultaneously, one will fail
-                // So just fetch the existing one again
-                return walletRepository
-                    .findByAccountId(accountId)
-                    .orElseThrow(
-                        () ->
-                            new IllegalStateException(
-                                "Failed to ensure wallet for account " + accountId));
-              }
-            });
+        .orElseGet(() -> walletRepository.lockOrCreate(accountId));
   }
 
   @Override
@@ -116,17 +96,23 @@ public class WalletServiceAdapter implements WalletService {
     long quantity = applyFillCommand.quantity();
     BigDecimal price = applyFillCommand.price();
 
-    // Ajust wallet funds
+    if (buyerId.equals(sellerId)) {
+      throw new IllegalArgumentException("Buyer and seller must be different accounts");
+    }
     BigDecimal total = price.multiply(BigDecimal.valueOf(quantity));
-    Wallet buyerWallet = ensureWallet(buyerId);
-    Wallet sellerWallet = ensureWallet(sellerId);
+    // Opposite trades must lock the same two wallets in the same order.
+    boolean buyerFirst = buyerId.compareTo(sellerId) < 0;
+    Wallet first = walletRepository.lockOrCreate(buyerFirst ? buyerId : sellerId);
+    Wallet second = walletRepository.lockOrCreate(buyerFirst ? sellerId : buyerId);
+    Wallet buyerWallet = buyerFirst ? first : second;
+    Wallet sellerWallet = buyerFirst ? second : first;
 
     buyerWallet.withdraw(total);
     sellerWallet.deposit(total);
     walletRepository.save(buyerWallet);
     walletRepository.save(sellerWallet);
 
-    // Ajust positions
+    // Adjust positions
     Instant now = Instant.now();
     Position sellerPosition =
         positionRepository

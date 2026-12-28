@@ -58,18 +58,32 @@ public class OrderServiceAdapter implements OrderService {
     try {
       preTradeChecks.assertValid(orderCommand);
 
-      order.setStatus(OrderStatus.WORKING);
-      order = orderRepository.save(order);
-
-      // Now DB row exists, we can safely call matching
-      matchingService.enqueueForMatching(order);
-
-      return new OrderResponse(order.getId(), order.getStatus(), null);
-
-    } catch (RuntimeException ex) {
+    } catch (PreTradeChecks.PreTradeException ex) {
       order.setStatus(OrderStatus.REJECTED);
       order = orderRepository.save(order);
       return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
+    }
+
+    order.setStatus(OrderStatus.WORKING);
+    order = orderRepository.save(order);
+
+    // A failed HTTP response cannot undo a fill that Matching already committed.
+    try {
+      matchingService.enqueueForMatching(order);
+    } catch (RuntimeException ex) {
+      throw new MatchingOutcomeUnknown(order.getId(), ex);
+    }
+    return new OrderResponse(order.getId(), order.getStatus(), null);
+  }
+
+  public static final class MatchingOutcomeUnknown extends RuntimeException {
+    public final UUID orderId;
+
+    public MatchingOutcomeUnknown(UUID orderId, Throwable cause) {
+      super(
+          "Matching outcome is unknown. Check order history before submitting another order.",
+          cause);
+      this.orderId = orderId;
     }
   }
 

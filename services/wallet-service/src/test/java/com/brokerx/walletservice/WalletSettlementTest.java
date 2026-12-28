@@ -87,7 +87,7 @@ class WalletSettlementTest {
   private Wallet fund(UUID account, String value) {
     var wallet = Wallet.create(account);
     wallet.deposit(new BigDecimal(value));
-    when(wallets.findByAccountId(account)).thenReturn(Optional.of(wallet));
+    when(wallets.lockOrCreate(account)).thenReturn(wallet);
     return wallet;
   }
 }

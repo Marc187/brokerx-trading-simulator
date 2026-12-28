@@ -1,23 +1,20 @@
 package com.brokerx.authservice.adapters.in.forms;
 
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.*;
+import java.nio.charset.StandardCharsets;
 
-@Getter
-@Setter
-public class RegisterForm {
-  //  @Email @NotBlank private String email;
-  //
-  //  @NotBlank
-  //  @Size(min = 8, message = "Password must be at least 8 characters")
-  //  private String password;
-  //
-  //  @NotBlank private String firstName;
-  //
-  //  @NotBlank private String lastName;
+public record RegisterForm(
+    @NotBlank @Email @Size(max = 255) String email,
+    @NotBlank @Size(min = 8, max = 72) String password,
+    @NotBlank @Size(max = 100) String firstName,
+    @NotBlank @Size(max = 100) String lastName) {
+  @Override
+  public String toString() {
+    return "RegisterForm[redacted]";
+  }
 
-  private String email;
-  private String password;
-  private String firstName;
-  private String lastName;
+  @AssertTrue(message = "Password must fit within 72 UTF-8 bytes")
+  public boolean isPasswordWithinLimit() {
+    return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
+  }
 }

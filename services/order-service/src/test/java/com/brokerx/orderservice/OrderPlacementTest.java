@@ -99,6 +99,48 @@ class OrderPlacementTest {
     verify(wallet, never()).getBalance(any());
   }
 
+  @Test
+  void doesNotTradeInactiveInstruments() {
+    var cmd = limit(Side.BUY, "100");
+    when(wallet.getInstrumentBySymbol("AAPL"))
+        .thenReturn(
+            new InstrumentDTO(
+                "AAPL",
+                "Apple",
+                new BigDecimal("100"),
+                new BigDecimal("0.01"),
+                BigDecimal.TEN,
+                false,
+                Instant.EPOCH));
+    reject(cmd);
+    verify(wallet, never()).getBalance(any());
+  }
+
+  @Test
+  void timeoutDoesNotOverwriteAnOrderThatMayAlreadyHaveFilled() {
+    var cmd = limit(Side.BUY, "100");
+    when(wallet.getBalance(account)).thenReturn(new BigDecimal("220"));
+    doThrow(new IllegalStateException("upstream details")).when(matching).enqueueForMatching(any());
+    var error =
+        assertThrows(
+            OrderServiceAdapter.MatchingOutcomeUnknown.class, () -> service.placeOrder(cmd));
+    assertFalse(error.getMessage().contains("upstream details"));
+    verify(orders, times(1)).save(any());
+    verify(orders)
+        .save(
+            argThat(o -> o.getId().equals(error.orderId) && o.getStatus() == OrderStatus.WORKING));
+  }
+
+  @Test
+  void databaseFailureDoesNotTriggerAnotherWrite() {
+    var cmd = limit(Side.BUY, "100");
+    when(wallet.getBalance(account)).thenReturn(new BigDecimal("220"));
+    when(orders.save(any())).thenThrow(new IllegalStateException("database unavailable"));
+    assertThrows(IllegalStateException.class, () -> service.placeOrder(cmd));
+    verify(orders, times(1)).save(any());
+    verifyNoInteractions(matching);
+  }
+
   private void reject(OrderCommand cmd) {
     var response = service.placeOrder(cmd);
     assertEquals(OrderStatus.REJECTED, response.status());

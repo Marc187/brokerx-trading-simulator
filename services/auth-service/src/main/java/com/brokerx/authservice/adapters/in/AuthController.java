@@ -6,16 +6,18 @@ import com.brokerx.authservice.ports.in.AccountRegistrationService;
 import com.brokerx.authservice.ports.in.dto.AccountLoginCommand;
 import com.brokerx.authservice.ports.in.dto.AccountLoginResult;
 import com.brokerx.authservice.ports.in.dto.AccountRegistrationCommand;
+import jakarta.validation.Valid;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mail.MailException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
-@Slf4j
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
@@ -34,86 +36,64 @@ public class AuthController {
   }
 
   @PostMapping("/register")
-  public ResponseEntity<?> registerAccount(@RequestBody RegisterForm form) {
-    log.info("[AuthController] Received request: POST /auth/register");
+  public ResponseEntity<?> registerAccount(@Valid @RequestBody RegisterForm form) {
     try {
-      log.info("[AuthController] Registration attempt for email={}", form.getEmail());
-
-      AccountRegistrationCommand command =
+      accountRegistrationService.register(
           new AccountRegistrationCommand(
-              form.getEmail(), form.getPassword(), form.getFirstName(), form.getLastName());
-
-      accountRegistrationService.register(command);
-
-      log.info("[AuthController] Registration successful for email={}", form.getEmail());
+              form.email(), form.password(), form.firstName(), form.lastName()));
       return ResponseEntity.ok(Map.of("message", "Registration successful"));
-    } catch (Exception e) {
-      log.error(
-          "[AuthController] Registration failed for email={}: {}", form.getEmail(), e.getMessage());
-      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-          .body(Map.of("error", "Registration failed: " + e.getMessage()));
+    } catch (IllegalArgumentException e) {
+      return error(HttpStatus.CONFLICT, "Registration unavailable for this email.");
+    } catch (MailException e) {
+      return error(
+          HttpStatus.SERVICE_UNAVAILABLE, "Verification email unavailable. Please retry later.");
     }
   }
 
   @PostMapping("/verify-email")
-  public ResponseEntity<String> verifyEmail(@RequestParam String token) {
-    log.info("[AuthController] Received request: POST /auth/verify-email");
-    log.info("[AuthController] Email verification attempt");
-
-    if (accountRegistrationService.confirmVerification(token)) {
-      log.info("[AuthController] Email verification SUCCESS");
-      return ResponseEntity.ok().build();
-    }
-
-    log.warn("[AuthController] Email verification FAILED");
-    return ResponseEntity.badRequest().body("Invalid or expired token");
+  public ResponseEntity<?> verifyEmail(@RequestParam String token) {
+    if (accountRegistrationService.confirmVerification(token)) return ResponseEntity.ok().build();
+    return error(HttpStatus.BAD_REQUEST, "Invalid or expired token");
   }
 
   @PostMapping("/login")
-  public ResponseEntity<AccountLoginResult> login(@RequestBody AccountLoginCommand req) {
-    log.info("[AuthController] Received request: POST /auth/login");
-    log.info("[AuthController] Login attempt for email={}", req.email());
+  public ResponseEntity<?> login(@Valid @RequestBody AccountLoginCommand req) {
     try {
-      AccountLoginResult result =
-          accountLoginService.login(new AccountLoginCommand(req.email(), req.password()));
-
-      log.debug(
-          "[AuthController] Login successful, generating JWT cookie for email={}", req.email());
-
+      AccountLoginResult result = accountLoginService.login(req);
       var cookie =
           ResponseCookie.from(cookieName, result.token())
               .httpOnly(true)
-              .secure(false)
               .sameSite("Lax")
               .path("/")
               .build();
-
-      log.info("[AuthController] Login SUCCESS for email={}", req.email());
       return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(result);
-    } catch (IllegalArgumentException e) {
-      log.warn("[AuthController] Login FAILED for email={}: {}", req.email(), e.getMessage());
-      return ResponseEntity.status(401).build();
+    } catch (IllegalArgumentException | DisabledException e) {
+      return error(HttpStatus.UNAUTHORIZED, "Invalid email or password.");
     }
   }
 
   @PostMapping("/logout")
-  public ResponseEntity<AccountLoginResult> logout() {
-    log.info("[AuthController] Received request: POST /auth/logout");
-    log.info("[AuthController] Logout requested");
-    try {
-      var cookie =
-          ResponseCookie.from(cookieName, "")
-              .httpOnly(true)
-              .secure(false)
-              .sameSite("Lax")
-              .path("/")
-              .build();
+  public ResponseEntity<Void> logout() {
+    var cookie =
+        ResponseCookie.from(cookieName, "")
+            .httpOnly(true)
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(0)
+            .build();
+    return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
+  }
 
-      log.info("[AuthController] Logout SUCCESS – cookie cleared");
-      return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
-    } catch (IllegalArgumentException e) {
-      log.error("[AuthController] Logout FAILED: {}", e.getMessage());
-      return ResponseEntity.status(401).build();
-    }
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  ResponseEntity<?> invalidRequest(MethodArgumentNotValidException exception) {
+    return error(
+        HttpStatus.BAD_REQUEST,
+        exception.getBindingResult().getTarget() instanceof RegisterForm
+            ? "Enter a valid email, both names and a password of at least 8 characters (maximum 72 bytes)."
+            : "Email and password are required.");
+  }
+
+  private ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
+    return ResponseEntity.status(status).body(Map.of("error", message));
   }
 }

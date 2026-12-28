@@ -3,7 +3,7 @@ package com.brokerx.authservice;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.brokerx.authservice.application.AccountLoginServiceServiceAdapter;
+import com.brokerx.authservice.application.AccountLoginServiceAdapter;
 import com.brokerx.authservice.domain.Account;
 import com.brokerx.authservice.ports.in.dto.AccountLoginCommand;
 import com.brokerx.authservice.ports.out.AccountRepository;
@@ -19,8 +19,8 @@ class AccountLoginTest {
   private final AccountRepository accounts = mock(AccountRepository.class);
   private final PasswordEncoder passwords = mock(PasswordEncoder.class);
   private final TokenProvider tokens = mock(TokenProvider.class);
-  private final AccountLoginServiceServiceAdapter service =
-      new AccountLoginServiceServiceAdapter(accounts, passwords, tokens);
+  private final AccountLoginServiceAdapter service =
+      new AccountLoginServiceAdapter(accounts, passwords, tokens);
   private final Account account =
       Account.createPending("trader@example.test", "encoded", "Test", "Trader");
   private final AccountLoginCommand credentials =

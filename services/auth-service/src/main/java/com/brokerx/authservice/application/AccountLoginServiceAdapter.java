@@ -14,12 +14,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
-public class AccountLoginServiceServiceAdapter implements AccountLoginService {
+public class AccountLoginServiceAdapter implements AccountLoginService {
   private final AccountRepository accountRepository;
   private final TokenProvider tokenProvider;
   private final PasswordEncoder passwordEncoder;
 
-  public AccountLoginServiceServiceAdapter(
+  public AccountLoginServiceAdapter(
       AccountRepository accountRepository,
       PasswordEncoder passwordEncoder,
       TokenProvider tokenProvider) {

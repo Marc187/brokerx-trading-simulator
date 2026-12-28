@@ -15,14 +15,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AccountRegistrationServiceServiceAdapter implements AccountRegistrationService {
+public class AccountRegistrationServiceAdapter implements AccountRegistrationService {
 
   private final AccountRepository accountRepository;
   private final PasswordEncoder passwordEncoder;
   private final NotificationPort notificationPort;
   private final WalletServicePort walletService;
 
-  public AccountRegistrationServiceServiceAdapter(
+  public AccountRegistrationServiceAdapter(
       AccountRepository accountRepository,
       PasswordEncoder passwordEncoder,
       NotificationPort notificationPort,
@@ -63,10 +63,10 @@ public class AccountRegistrationServiceServiceAdapter implements AccountRegistra
     if (maybeAccount.isEmpty()) return false;
 
     Account account = maybeAccount.get();
-    UUID accoundId = account.getId();
+    UUID accountId = account.getId();
 
     if (account.isActive()) {
-      walletService.createWalletForAccount(accoundId);
+      walletService.createWalletForAccount(accountId);
       return true;
     }
 
@@ -75,7 +75,7 @@ public class AccountRegistrationServiceServiceAdapter implements AccountRegistra
 
     account.activate(token);
     accountRepository.save(account);
-    walletService.createWalletForAccount(accoundId);
+    walletService.createWalletForAccount(accountId);
 
     return true;
   }

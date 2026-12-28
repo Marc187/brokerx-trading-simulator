@@ -26,4 +26,17 @@ public class WalletRepositoryAdapter implements WalletRepository {
   public Optional<Wallet> findByAccountId(UUID accountId) {
     return jpa.findByAccountId(accountId).map(WalletEntity::toDomain);
   }
+
+  @Override
+  public Wallet lockOrCreate(UUID accountId) {
+    return jpa.findLockedByAccountId(accountId)
+        .orElseGet(
+            () -> {
+              // A concurrent first deposit may create this wallet before we can insert it.
+              // ON CONFLICT keeps our transaction usable; re-read the winner under lock.
+              jpa.insertIfAbsent(UUID.randomUUID(), accountId);
+              return jpa.findLockedByAccountId(accountId).orElseThrow();
+            })
+        .toDomain();
+  }
 }
