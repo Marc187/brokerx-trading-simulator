@@ -21,73 +21,87 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/orders")
 public class OrderController {
 
-    private final OrderService orderService;
+  private final OrderService orderService;
 
-    public OrderController(OrderService orderService) {
-        this.orderService = orderService;
-    }
+  public OrderController(OrderService orderService) {
+    this.orderService = orderService;
+  }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getAll(@AuthenticationPrincipal Jwt jwt) {
-        log.info("[OrderController] Received request: GET /orders/me");
+  @GetMapping("/me")
+  public ResponseEntity<?> getAll(@AuthenticationPrincipal Jwt jwt) {
+    log.info("[OrderController] Received request: GET /orders/me");
 
-        UUID accountId = UUID.fromString(jwt.getSubject());
-        log.info("[OrderController] Fetching orders for authenticated accountId={}", accountId);
+    UUID accountId = UUID.fromString(jwt.getSubject());
+    log.info("[OrderController] Fetching orders for authenticated accountId={}", accountId);
 
-        List<OrderDTO> orders = orderService.getOrdersForAccountId(accountId);
+    List<OrderDTO> orders = orderService.getOrdersForAccountId(accountId);
 
-        return ResponseEntity.ok(orders);
-    }
+    return ResponseEntity.ok(orders);
+  }
 
-    @PostMapping({"", "/"})
-    public ResponseEntity<?> createOrder(
-            @AuthenticationPrincipal Jwt jwt, @RequestBody @Valid OrderForm orderForm) {
+  @PostMapping({"", "/"})
+  public ResponseEntity<?> createOrder(
+      @AuthenticationPrincipal Jwt jwt, @RequestBody @Valid OrderForm orderForm) {
 
-        log.info("[OrderController] Received request: POST /orders");
+    log.info("[OrderController] Received request: POST /orders");
 
-        UUID accountId = UUID.fromString(jwt.getSubject());
-        log.info("[OrderController] Creating new order for accountId={} symbol={} side={} qty={}",
-                accountId, orderForm.getSymbol(), orderForm.getSide(), orderForm.getQuantity());
+    UUID accountId = UUID.fromString(jwt.getSubject());
+    log.info(
+        "[OrderController] Creating new order for accountId={} symbol={} side={} qty={}",
+        accountId,
+        orderForm.getSymbol(),
+        orderForm.getSide(),
+        orderForm.getQuantity());
 
-        OrderCommand orderCommand =
-                new OrderCommand(
-                        accountId,
-                        orderForm.getClientOrderId(),
-                        orderForm.getSymbol(),
-                        orderForm.getSide(),
-                        orderForm.getType(),
-                        orderForm.getTif(),
-                        orderForm.getQuantity(),
-                        orderForm.getLimitPrice());
+    OrderCommand orderCommand =
+        new OrderCommand(
+            accountId,
+            orderForm.getClientOrderId(),
+            orderForm.getSymbol(),
+            orderForm.getSide(),
+            orderForm.getType(),
+            orderForm.getTif(),
+            orderForm.getQuantity(),
+            orderForm.getLimitPrice());
 
-        OrderResponse orderResponse = orderService.placeOrder(orderCommand);
+    OrderResponse orderResponse = orderService.placeOrder(orderCommand);
 
-        log.info("[OrderController] Order created: accountId={} orderId={}", accountId, orderResponse.orderId());
+    log.info(
+        "[OrderController] Order created: accountId={} orderId={}",
+        accountId,
+        orderResponse.orderId());
 
-        return ResponseEntity.ok(orderResponse);
-    }
+    return ResponseEntity.ok(orderResponse);
+  }
 
-    @PatchMapping("/{orderId}/status")
-    public ResponseEntity<?> updateStatus(
-            @PathVariable UUID orderId, @RequestBody StatusUpdateRequest request) {
+  @PatchMapping("/{orderId}/status")
+  public ResponseEntity<?> updateStatus(
+      @PathVariable UUID orderId, @RequestBody StatusUpdateRequest request) {
 
-        log.info("[OrderController] Received request: PATCH /orders/{}/status", orderId);
-        log.info("[OrderController] Updating order status: orderId={} newStatus={}", orderId, request.status());
+    log.info("[OrderController] Received request: PATCH /orders/{}/status", orderId);
+    log.info(
+        "[OrderController] Updating order status: orderId={} newStatus={}",
+        orderId,
+        request.status());
 
-        orderService.updateOrderStatus(orderId, request.status());
+    orderService.updateOrderStatus(orderId, request.status());
 
-        return ResponseEntity.ok().build();
-    }
+    return ResponseEntity.ok().build();
+  }
 
-    @PostMapping("/{orderId}/execution-reports")
-    public ResponseEntity<Void> recordExecution(
-            @PathVariable UUID orderId, @Valid @RequestBody ExecutionReportRequest req) {
+  @PostMapping("/{orderId}/execution-reports")
+  public ResponseEntity<Void> recordExecution(
+      @PathVariable UUID orderId, @Valid @RequestBody ExecutionReportRequest req) {
 
-        log.info("[OrderController] Received request: POST /orders/{}/execution-reports", orderId);
-        log.info("[OrderController] Recording execution report: orderId={} execId={} qtyFilled={} price={}",
-                orderId, req.tradeId(), req.quantity(), req.price());
+    log.info("[OrderController] Received request: POST /orders/{}/execution-reports", orderId);
+    log.info(
+        "[OrderController] Recording execution report: orderId={} execId={} qtyFilled={} price={}",
+        orderId,
+        req.tradeId(),
+        req.quantity(),
+        req.price());
 
-        orderService.recordExecutionReport(orderId, req);
-        return ResponseEntity.ok().build();
-    }
+    orderService.recordExecutionReport(orderId, req);
+    return ResponseEntity.ok().build();
+  }
 }

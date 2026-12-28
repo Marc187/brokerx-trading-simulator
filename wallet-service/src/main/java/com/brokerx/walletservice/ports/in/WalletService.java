@@ -3,7 +3,6 @@ package com.brokerx.walletservice.ports.in;
 import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
 import com.brokerx.walletservice.ports.in.dto.WalletDTO;
-
 import java.math.BigDecimal;
 import java.util.UUID;
 

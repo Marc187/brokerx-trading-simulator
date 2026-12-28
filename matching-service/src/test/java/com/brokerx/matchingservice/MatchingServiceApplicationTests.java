@@ -30,12 +30,32 @@ class MatchingServiceApplicationTests {
     UUID earlier = UUID.randomUUID();
     book.save(
         new OrderWorkingEntity(
-            earlier, UUID.randomUUID(), UUID.randomUUID(), symbol, side, OrderType.LIMIT, TIF.DAY,
-            10, 3, price, OrderStatus.PARTIALLY_FILLED, Instant.EPOCH));
+            earlier,
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            symbol,
+            side,
+            OrderType.LIMIT,
+            TIF.DAY,
+            10,
+            3,
+            price,
+            OrderStatus.PARTIALLY_FILLED,
+            Instant.EPOCH));
     book.saveAndFlush(
         new OrderWorkingEntity(
-            UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), symbol, side, OrderType.LIMIT,
-            TIF.DAY, 10, 10, price, OrderStatus.WORKING, Instant.EPOCH.plusSeconds(1)));
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            symbol,
+            side,
+            OrderType.LIMIT,
+            TIF.DAY,
+            10,
+            10,
+            price,
+            OrderStatus.WORKING,
+            Instant.EPOCH.plusSeconds(1)));
 
     var market = side == Side.SELL ? book.lockBestAskAny(symbol) : book.lockBestBidAny(symbol);
     var limit =

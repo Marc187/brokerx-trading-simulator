@@ -1,10 +1,10 @@
 package com.brokerx.walletservice.application;
 
 import ch.qos.logback.classic.Logger;
-import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
 import com.brokerx.walletservice.domain.Position;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.WalletService;
+import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
 import com.brokerx.walletservice.ports.in.dto.DepositFundsCommand;
 import com.brokerx.walletservice.ports.in.dto.WalletDTO;
 import com.brokerx.walletservice.ports.out.PaymentGateway;
@@ -74,8 +74,8 @@ public class WalletServiceAdapter implements WalletService {
   @Override
   @Transactional
   public WalletDTO createWallet(UUID accountId) {
-      Wallet wallet = ensureWallet(accountId);
-      return WalletDTO.fromDomain(wallet);
+    Wallet wallet = ensureWallet(accountId);
+    return WalletDTO.fromDomain(wallet);
   }
 
   @Transactional

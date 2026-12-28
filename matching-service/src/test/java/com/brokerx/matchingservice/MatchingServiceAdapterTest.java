@@ -53,10 +53,17 @@ class MatchingServiceAdapterTest {
     assertEquals(ask.getLimitPrice(), trade.getPrice());
     assertEquals(5L, trade.getQuantity());
     verify(wallet).applyFill(trade, buy.accountId(), ask.getAccountId());
-    verify(orders).sendExecutionReport(
-        buy.id(), trade.getId(), ask.getLimitPrice(), 5, 0, OrderStatus.FILLED);
-    verify(orders).sendExecutionReport(
-        ask.getOrderId(), trade.getId(), ask.getLimitPrice(), 5, 3, OrderStatus.PARTIALLY_FILLED);
+    verify(orders)
+        .sendExecutionReport(
+            buy.id(), trade.getId(), ask.getLimitPrice(), 5, 0, OrderStatus.FILLED);
+    verify(orders)
+        .sendExecutionReport(
+            ask.getOrderId(),
+            trade.getId(),
+            ask.getLimitPrice(),
+            5,
+            3,
+            OrderStatus.PARTIALLY_FILLED);
     assertEquals(3, ask.getRemainingQuantity());
     verify(book).save(ask);
   }
@@ -75,8 +82,9 @@ class MatchingServiceAdapterTest {
     assertEquals(2L, trade.getQuantity());
     assertEquals(OrderStatus.FILLED, bid.getStatus());
     verify(wallet).applyFill(trade, bid.getAccountId(), sell.accountId());
-    verify(orders).sendExecutionReport(
-        sell.id(), trade.getId(), bid.getLimitPrice(), 2, 3, OrderStatus.PARTIALLY_FILLED);
+    verify(orders)
+        .sendExecutionReport(
+            sell.id(), trade.getId(), bid.getLimitPrice(), 2, 3, OrderStatus.PARTIALLY_FILLED);
     verify(orders).updateOrderStatus(sell.id(), OrderStatus.CANCELED);
   }
 
@@ -103,14 +111,33 @@ class MatchingServiceAdapterTest {
 
   private OrderDTO incoming(Side side, OrderType type, TIF tif) {
     return new OrderDTO(
-        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "AAPL", side, type, tif, 5, 5,
-        type == OrderType.LIMIT ? new BigDecimal("101.00") : null, OrderStatus.WORKING,
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "AAPL",
+        side,
+        type,
+        tif,
+        5,
+        5,
+        type == OrderType.LIMIT ? new BigDecimal("101.00") : null,
+        OrderStatus.WORKING,
         Instant.EPOCH.plusSeconds(1));
   }
 
   private OrderWorking resting(Side side, long quantity) {
     return new OrderWorking(
-        UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "AAPL", side, OrderType.LIMIT,
-        TIF.DAY, quantity, quantity, new BigDecimal("100.00"), OrderStatus.WORKING, Instant.EPOCH);
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        UUID.randomUUID(),
+        "AAPL",
+        side,
+        OrderType.LIMIT,
+        TIF.DAY,
+        quantity,
+        quantity,
+        new BigDecimal("100.00"),
+        OrderStatus.WORKING,
+        Instant.EPOCH);
   }
 }
