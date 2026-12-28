@@ -46,15 +46,11 @@ export function AuthProvider({ children }) {
             }
 
             const data = await res.json();
-            console.log(data)
 
             if (!data?.user) throw new Error("Missing user in response");
             if (!data?.token) throw new Error("Missing token in response");
 
 
-            console.log(data)
-            console.log(data.user)
-            console.log(data.token)
 
             setUser(data.user);
             setToken(data.token);

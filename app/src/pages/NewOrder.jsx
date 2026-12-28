@@ -108,7 +108,6 @@ export default function NewOrder() {
                 );
             }
 
-            console.log(json)
 
             if (json?.status && json.status !== "WORKING" && json.status !== "NEW") {
                 const reason = json.reason || "Order was rejected by the server.";

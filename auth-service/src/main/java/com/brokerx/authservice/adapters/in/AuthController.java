@@ -59,14 +59,14 @@ public class AuthController {
     @PostMapping("/verify-email")
     public ResponseEntity<String> verifyEmail(@RequestParam String token) {
         log.info("[AuthController] Received request: POST /auth/verify-email");
-        log.info("[AuthController] Email verification attempt with token={}", token);
+        log.info("[AuthController] Email verification attempt");
 
         if (accountRegistrationService.confirmVerification(token)) {
-            log.info("[AuthController] Email verification SUCCESS for token={}", token);
+            log.info("[AuthController] Email verification SUCCESS");
             return ResponseEntity.ok().build();
         }
 
-        log.warn("[AuthController] Email verification FAILED for token={}", token);
+        log.warn("[AuthController] Email verification FAILED");
         return ResponseEntity.badRequest().body("Invalid or expired token");
     }
 
