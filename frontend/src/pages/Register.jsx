@@ -12,6 +12,7 @@ export default function Register() {
   const [pending, setPending] = useState(false);
 
   const handleRegister = async () => {
+    if (password.length < 8) return setErr("Use at least 8 characters for your password.");
     setErr("");
     setLoading(true);
 
@@ -72,7 +73,7 @@ export default function Register() {
       </div>
 
       <div className="mb-3">
-        <label htmlFor="password" className="form-label">Password:</label>
+        <label htmlFor="password" className="form-label">Password (8+ characters):</label>
         <input
           id="password"
           type="password"

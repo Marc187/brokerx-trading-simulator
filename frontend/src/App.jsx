@@ -23,7 +23,7 @@ export default function App() {
             <Route element={<PrivateRoute />}>
                 <Route path="/wallet" element={<Wallet />} />
                 <Route path="/wallet/deposit" element={<Deposit />} />
-                <Route path="/market" element={<>Market Page</>} />
+                <Route path="/market" element={<Portfolio />} />
                 <Route path="/orders" element={<Orders />} />
                 <Route path="/orders/new" element={<NewOrder />} />
                 <Route path="/portfolio" element={<Portfolio />} />

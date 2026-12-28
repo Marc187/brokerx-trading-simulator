@@ -1,24 +1,12 @@
-import { Link } from "react-router-dom";
-import { useAuth } from "@/auth/AuthContext";
+import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "@/auth/useAuth";
 
-export default function Navbar({ name = "User" }) {
-    const { logout } = useAuth();
-
-    return (
-        <nav className="navbar bg-light border-bottom px-3">
-            <Link className="navbar-brand fw-semibold" to="/">BrokerX</Link>
-
-            <div className="d-flex gap-3">
-                <Link className="nav-link" to="/wallet">Wallet</Link>
-                <Link className="nav-link" to="/market">Market</Link>
-                <Link className="nav-link" to="/orders">Orders</Link>
-                <Link className="nav-link" to="/portfolio">Portfolio</Link>
-            </div>
-
-            <div className="d-flex align-items-center gap-3 ms-auto">
-                <span className="text-muted small">{name}</span>
-                <button className="btn btn-outline-dark btn-sm" onClick={logout}>Logout</button>
-            </div>
-        </nav>
-    );
+export default function Navbar({ name }) {
+  const { logout } = useAuth();
+  return <nav className="bx-nav" aria-label="Main">
+    <Link to="/portfolio" className="bx-logo">Broker<span>X</span></Link>
+    <div className="bx-links">{["Portfolio", "Market", "Orders", "Wallet"].map(label =>
+      <NavLink key={label} to={"/" + label.toLowerCase()}>{label}</NavLink>)}</div>
+    <div className="bx-user"><span>{name}</span><button onClick={logout}>Sign out</button></div>
+  </nav>;
 }

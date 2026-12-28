@@ -1,8 +1,8 @@
-import { createContext, useContext, useMemo, useState  } from "react";
+import { useState  } from "react";
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "@/config";
 
-const AuthContext = createContext(null);
+import { AuthContext } from "./useAuth";
 
 export function AuthProvider({ children }) {
     const navigate = useNavigate();
@@ -41,7 +41,7 @@ export function AuthProvider({ children }) {
                 try {
                     const err = await res.json();
                     if (err?.message) msg = err.message;
-                } catch { }
+                } catch { /* Non-JSON error */ }
                 throw new Error(msg);
             }
 
@@ -78,12 +78,7 @@ export function AuthProvider({ children }) {
         }
     };
 
-    const value = useMemo(
-        () => ({ user, token, isAuthed: !!user && !!token, loading, login, logout }),
-        [user, token, loading]
-    );
+    const value = { user, token, isAuthed: !!user && !!token, loading, login, logout };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export const useAuth = () => useContext(AuthContext);

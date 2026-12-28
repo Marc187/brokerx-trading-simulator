@@ -1,5 +1,7 @@
 # 4+1 views
 
+[Current order flow](order-flow.md) covers matching, settlement, retries and lost responses.
+
 [Documentation](../README.md) · [Current runtime](../architecture/evolution.md)
 
 These PlantUML sources and their exported images capture the original course design. Some views include proposed components. Use the following guide to read them against today's demo.

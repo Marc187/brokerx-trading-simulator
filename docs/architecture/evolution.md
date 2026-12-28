@@ -39,7 +39,7 @@ sequenceDiagram
 
 ### Failure case worth testing
 
-Suppose Wallet commits a fill, then the connection fails before Matching receives the response. Rolling back Matching's local transaction cannot reverse the committed wallet change. Orders can record a rejection even though money moved. A timeout leaves the outcome uncertain, and replaying the request blindly could apply the same fill twice.
+Suppose Wallet commits a fill, then the connection fails before Matching receives the response. Rolling back Matching's local transaction cannot reverse the committed wallet change. Orders now returns HTTP 502 with the saved order ID if the matching request fails. It leaves the recorded state untouched because an execution report might already have arrived. [See the current order flow](../4plus1/order-flow.md). A timeout leaves the outcome uncertain, and replaying the request blindly could apply the same fill twice.
 
 ## 3. Event-driven execution as a design goal
 

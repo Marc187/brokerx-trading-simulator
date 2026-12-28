@@ -14,12 +14,12 @@ The linked French scenarios describe the original course requirements. Prioritie
 | [UC-02 · Authentication](ddd/UC/UC02.md) | Must | Partial | A verified account signs in through `POST /auth/login` and receives a JWT. The optional second factor remains open. |
 | [UC-03 · Virtual deposit](ddd/UC/UC03.md) | Must | Available | Deposit 1,000 into a new wallet through `POST /wallets/deposit`. Check that `GET /wallets/me` returns a balance of 1,000. |
 | [UC-04 · Market subscription](ddd/UC/UC04.md) | Could | Planned | `GET /instruments` returns seeded data. Live quote subscriptions and order book updates remain open. |
-| [UC-05 · Order entry](ddd/UC/UC05.md) | Must | Available | Submit a market or limit order via `POST /orders`. Orders checks quantity, price increments, price bands and available cash or holdings. Reject an unaffordable buy. |
+| [UC-05 · Order entry](ddd/UC/UC05.md) | Must | Available | Submit a market or limit order via `POST /orders`. Orders checks quantity, price increments, price bands and available cash or holdings. Reject an unaffordable buy. Market orders require IOC or FOK and no limit price. |
 | [UC-06 · Amend or cancel](ddd/UC/UC06.md) | Should | Planned | A customer should be able to cancel only the unfilled remainder of an owned order. The internal status update endpoint does not implement customer cancellation. |
 | [UC-07 · Internal matching](ddd/UC/UC07.md) | Must | Partial | Match compatible prices in price-time order. A partial fill leaves the remainder eligible. The current implementation calls Wallet and Orders over HTTP. The event-driven settlement design remains open. |
 | [UC-08 · Execution reports](ddd/UC/UC08.md) | Could | Partial | Read updated orders through `GET /orders/me`. Execution reports update order state. Push notifications to customers remain open. |
 
-The [smoke test](../scripts/smoke.py) follows UC-01, UC-02, UC-03 and UC-05 on a fresh order book. Its final assertion checks a resting order. A resting order does not exercise settlement. The [matching tests](../services/matching-service/src/test/java/com/brokerx/matchingservice/) cover engine behavior and PostgreSQL selection separately.
+The [current order flow](4plus1/order-flow.md) documents the response to a lost acknowledgment. The [smoke test](../scripts/smoke.py) follows UC-01, UC-02, UC-03 and UC-05 on a fresh order book. Its final assertion checks a resting order. A resting order does not exercise settlement. The [matching tests](../services/matching-service/src/test/java/com/brokerx/matchingservice/) cover engine behavior and PostgreSQL selection separately.
 
 ## Quality targets
 

@@ -1,4 +1,4 @@
-import { useAuth } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 import { API_URL } from "@/config";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -27,7 +27,7 @@ export default function Wallet() {
         };
 
         if (user) fetchWallet();
-    }, [user]);
+    }, [user, token]);
 
     if (error)
         return (

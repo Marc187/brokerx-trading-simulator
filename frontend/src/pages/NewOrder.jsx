@@ -1,11 +1,13 @@
-import { useAuth } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 import { API_URL } from "@/config";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from "uuid";
 
 export default function NewOrder() {
     const { token } = useAuth();
+    const [params] = useSearchParams();
+    const preferred = params.get("symbol");
 
     const [loading, setLoading] = useState(true);
     const [instruments, setInstruments] = useState([]);
@@ -14,7 +16,7 @@ export default function NewOrder() {
     const [form, setForm] = useState({
         symbol: "",
         side: "BUY",            // BUY | SELL
-        type: "MARKET",         // MARKET | LIMIT
+        type: "LIMIT",         // MARKET | LIMIT
         tif: "DAY",             // DAY | IOC | FOK
         quantity: 1,
         limitPrice: "",
@@ -40,8 +42,8 @@ export default function NewOrder() {
 
                 setInstruments(activeOnly);
 
-                if (activeOnly.length > 0 && !form.symbol) {
-                    setForm(f => ({ ...f, symbol: activeOnly[0].symbol }));
+                if (activeOnly.length > 0) {
+                    setForm(f => ({ ...f, symbol: activeOnly.find(i => i.symbol === preferred)?.symbol ?? activeOnly[0].symbol }));
                 }
 
             } catch (err) {
@@ -52,12 +54,12 @@ export default function NewOrder() {
         };
 
         fetchInstruments();
-    }, []);
+    }, [token, preferred]);
 
 
     const onChange = (e) => {
         const { name, value } = e.target;
-        setForm((f) => ({ ...f, [name]: value }));
+        setForm((f) => ({ ...f, [name]: value, tif: name === "type" && value === "MARKET" && f.tif === "DAY" ? "IOC" : name === "tif" ? value : f.tif }));
     };
 
     const isLimit = form.type === "LIMIT";
@@ -109,7 +111,7 @@ export default function NewOrder() {
             }
 
 
-            if (json?.status && json.status !== "WORKING" && json.status !== "NEW") {
+            if (json?.status && !["WORKING", "NEW", "FILLED", "PARTIALLY_FILLED"].includes(json.status)) {
                 const reason = json.reason || "Order was rejected by the server.";
                 throw new Error(reason);
             }
@@ -238,7 +240,7 @@ export default function NewOrder() {
                                     value={form.tif}
                                     onChange={onChange}
                                 >
-                                    <option value="DAY">DAY</option>
+                                    <option value="DAY" disabled={!isLimit}>DAY</option>
                                     <option value="IOC">IOC</option>
                                     <option value="FOK">FOK</option>
                                 </select>

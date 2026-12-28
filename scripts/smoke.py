@@ -51,7 +51,13 @@ if __name__ == "__main__":
     if wallet["balance"] != 1000:
         raise SystemExit("Unexpected wallet balance")
     client_order_id = str(uuid.uuid4())
-    order = request("/orders", {
+    positions = request("/wallets/positions/me", token=jwt)
+    instruments = request("/instruments", token=jwt)
+    if not isinstance(positions, list) or not any(
+        row["symbol"] == "AAPL" and row["price"] > 0 for row in instruments
+    ):
+        raise SystemExit("Portfolio data unavailable")
+    payload = {
         "clientOrderId": client_order_id,
         "symbol": "AAPL",
         "side": "BUY",
@@ -59,7 +65,11 @@ if __name__ == "__main__":
         "quantity": 1,
         "limitPrice": 175,
         "tif": "DAY",
-    }, jwt)
+    }
+    order = request("/orders", payload, jwt)
+    replay = request("/orders", payload, jwt)
+    if replay["orderId"] != order["orderId"]:
+        raise SystemExit("Repeated submission returned a different order")
     if order.get("status") != "WORKING":
         raise SystemExit("Expected a resting order on a fresh order book")
     orders = request("/orders/me", token=jwt)

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { API_URL } from "@/config";
 import { Link } from "react-router-dom";
-import { useAuth } from "@/auth/AuthContext";
+import { useAuth } from "@/auth/useAuth";
 
 export default function Deposit() {
     const { token } = useAuth();
