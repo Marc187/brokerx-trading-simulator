@@ -16,7 +16,8 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
       SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'SELL'
-        AND status = 'WORKING'
+        AND status IN ('WORKING', 'PARTIALLY_FILLED')
+        AND remaining_quantity > 0
         AND limit_price <= :maxPrice
       ORDER BY limit_price ASC, created_at ASC
       LIMIT 1
@@ -33,7 +34,8 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
       SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'SELL'
-        AND status = 'WORKING'
+        AND status IN ('WORKING', 'PARTIALLY_FILLED')
+        AND remaining_quantity > 0
       ORDER BY limit_price ASC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
@@ -48,7 +50,8 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
       SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'BUY'
-        AND status = 'WORKING'
+        AND status IN ('WORKING', 'PARTIALLY_FILLED')
+        AND remaining_quantity > 0
         AND limit_price >= :minPrice
       ORDER BY limit_price DESC, created_at ASC
       LIMIT 1
@@ -65,27 +68,12 @@ public interface OrderWorkingJpaRepository extends JpaRepository<OrderWorkingEnt
       SELECT * FROM orders_working
       WHERE symbol = :symbol
         AND side = 'BUY'
-        AND status = 'WORKING'
+        AND status IN ('WORKING', 'PARTIALLY_FILLED')
+        AND remaining_quantity > 0
       ORDER BY limit_price DESC, created_at ASC
       LIMIT 1
       FOR UPDATE SKIP LOCKED
       """,
       nativeQuery = true)
   Optional<OrderWorkingEntity> lockBestBidAny(@Param("symbol") String symbol);
-
-  //    // Decrement leaves; set FILLED if reaches 0, else PARTIALLY_FILLED/WORKING
-  //    @Modifying
-  //    @Query(value = """
-  //      UPDATE order_book_working
-  //         SET leaves_qty = GREATEST(leaves_qty - :delta, 0),
-  //             status = CASE
-  //                        WHEN leaves_qty - :delta <= 0 THEN 'FILLED'
-  //                        WHEN initial_qty - (leaves_qty - :delta) > 0 THEN 'PARTIALLY_FILLED'
-  //                        ELSE 'WORKING'
-  //                      END,
-  //             updated_at = now()
-  //       WHERE id = :orderId
-  //      """, nativeQuery = true)
-  //    int applyFill(@Param("orderId") UUID orderId, @Param("delta") long delta);
-
 }
