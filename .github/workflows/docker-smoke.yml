@@ -42,6 +42,8 @@ jobs:
         run: python3 scripts/settlement.py --notifications
       - name: Verify automatic compensation after an inventory shortage
         run: python3 scripts/compensation.py
+      - name: Verify the portfolio demo and partial cancellation
+        run: python3 scripts/demo.py --check
       - name: Report container status
         if: failure()
         run: docker compose ps --all

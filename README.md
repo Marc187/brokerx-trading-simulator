@@ -1,8 +1,19 @@
 # BrokerX
 
-BrokerX is a simulated brokerage for exploring how a trading system handles orders across service boundaries. A React client lets you register, deposit virtual funds, submit orders and inspect your portfolio. The Java matching engine pairs compatible orders in a PostgreSQL order book.
+**A simulated brokerage built with Java 21, Spring Boot, PostgreSQL, Kafka and React.**
 
-[Requirements](docs/requirements.md) · [Documentation](docs/README.md) · [Architecture evolution](docs/architecture/evolution.md) · [Order placement](services/order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) · [Matching engine](services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
+What happens when a buyer wants five shares and only two are available? BrokerX matches two, keeps the remaining three open and lets the buyer cancel them without reversing the completed trade.
+
+[Run locally](#run-locally) · [Screenshots](docs/demo/README.md) · [Architecture milestones](docs/architecture/milestones.md) · [Failures and benchmarks](docs/architecture/settlement.md)
+
+![A $180 limit order for five AAPL shares fills two. The trader cancels three and verifies $4,640 in cash.](docs/demo/trade.gif)
+
+## Engineering highlights
+
+- **Order matching.** A PostgreSQL order book selects compatible resting orders by price and creation time. [Matching loop](services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
+- **Recovery.** Two transactional outboxes relay trades and settlement outcomes. A broker outage test recovered without a duplicate transfer. [Reproduce the outage](docs/architecture/settlement.md)
+- **Compensation.** If inventory runs out after a match, Wallet rolls back the transfer. Matching voids the trade and Orders notifies both accounts. [End-to-end test](scripts/compensation.py)
+- **Trade-off.** In a small two-user comparison, median time to observe both fills rose from 449 ms over HTTP to 765 ms with Kafka. The asynchronous path allows recovery after an interruption. [Method and limitations](docs/architecture/settlement.md#local-comparison)
 
 ## Run locally
 
@@ -23,9 +34,15 @@ sh scripts/init-env.sh
 Build and start the stack, then check its status.
 
 ```sh
-docker compose up -d --build --wait
-docker compose ps
+docker compose -f docker-compose.yml -f compose.events.yml up -d --build --wait
+python scripts/demo.py
 ```
+
+The script needs Python 3.10+ and a quiet local order book. It creates two fictional accounts, seeds starting positions, places real API orders and verifies the partial fill and cancellation. Sign in at [BrokerX](http://localhost:4000/login) with the generated credentials printed in your terminal. Keep them private. Each run creates new accounts. Use `--check` to suppress credentials.
+
+To stop the demo, run `docker compose -f docker-compose.yml -f compose.events.yml stop`. Run the same command with `start` to resume. For the HTTP-only baseline, start a separate clean stack with `docker compose up -d --build --wait` after freeing the ports.
+
+### Explore with a new account
 
 1. Open [BrokerX](http://localhost:4000/) and register with a fictional email address.
 2. Open the verification message in [Mailpit](http://localhost:8025/) and follow the link. Mail stays in the local inbox.
@@ -33,7 +50,7 @@ docker compose ps
 4. Submit a **BUY** order for one **AAPL** share with type **LIMIT**, price **175.00** and time in force **DAY**. Inspect your order history. Without a compatible seller, the order should remain open. Simulated prices do not create liquidity.
 5. Open **Orders**, cancel the remaining quantity and verify the **Canceled** status. Open **Market** to compare the last 1, 5 or 10 minutes of simulated quotes.
 
-Use `docker compose logs --tail=100 order-service matching-service` to investigate order failures. Stop with `docker compose down`. Database volumes persist between runs.
+Use `docker compose logs --tail=100 order-service matching-service` to investigate order failures. Database volumes persist between runs.
 
 ## Verify the demo
 
@@ -52,11 +69,14 @@ flowchart LR
     N --> O[Orders]
     M[Matching]
     O -->|Submit or cancel| M
-    M -->|Execution reports| O
-    M -->|Apply fill| W
+    M -->|Matched trade| K[Kafka]
+    K -->|Trade| W
+    W -->|Outcome| K
+    K -->|Settlement or refusal| O
+    K -->|Refusal| M
 ```
 
-Matching, settlement and execution callbacks use internal HTTP routes. The public gateway blocks access to these operations. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
+Submission to Matching uses internal HTTP. The Kafka overlay handles settlement. The baseline uses internal HTTP callbacks. The public gateway blocks direct access to these operations. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
 
 | Service | Responsibility | Example routes relative to the API base |
 | --- | --- | --- |
@@ -65,7 +85,7 @@ Matching, settlement and execution callbacks use internal HTTP routes. The publi
 | Orders | Pre-trade checks, order history and execution reports | `POST /orders`, `GET /orders/me`, `DELETE /orders/{id}` |
 | Matching | Select resting orders and record trades | `POST /matching` (internal workflow) |
 
-For example, a buy limit of $176 can match a resting sell at $175. If the buyer wants five shares and the seller offers two, the engine trades two at $175, then looks for another eligible seller for the remaining three. It sends a fill to Wallet and reports the updated quantities to Orders.
+For example, a buy limit of $176 can match a resting sell at $175. If the buyer wants five shares and the seller offers two, the engine trades two at $175, then looks for another eligible seller for the remaining three. In Kafka mode, Wallet settles the match before Orders records the fill.
 
 ## Simulated quotes and cancellations
 
@@ -94,10 +114,6 @@ From the root, `mvn validate` checks the active module structure with Java 21. F
 
 BrokerX began as a LOG430 software architecture project at École de technologie supérieure (ÉTS). Use fictional data and local credentials only. The simulator has no connection to a real exchange.
 
-The default stack uses HTTP. For [Kafka settlement, recovery tests and benchmark results](docs/architecture/settlement.md), start the same project with the event overlay.
+The [original course milestones](docs/architecture/milestones.md) cover the monolith, service split and event-driven design. Kafka settlement and compensation were implemented afterward. This local demo uses one broker, simulated prices and fictional money. Inventory can change between validation and settlement.
 
-```sh
-docker compose -f docker-compose.yml -f compose.events.yml up -d --build --wait
-```
-
-Matching records trades in a transactional outbox. Wallet consumes them and publishes settlements through a second outbox. Orders records both execution reports and notifies signed-in traders through authenticated long polling. Submission and cancellation still use HTTP. When Wallet declines a trade, Matching voids it and cancels any open remainder. Orders notifies both traders. Run `python scripts/compensation.py` on the local Kafka demo to reproduce a shortage. See [architecture evolution](docs/architecture/evolution.md).
+[Requirements](docs/requirements.md) · [Documentation](docs/README.md) · [Architecture decisions](docs/adr/README.md)
