@@ -14,6 +14,14 @@ springdoc:
 
 
 spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
   application:
     name: wallet-service
   datasource:

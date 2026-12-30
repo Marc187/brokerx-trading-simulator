@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.brokerx.matchingservice.application.MatchingServiceAdapter;
@@ -13,19 +14,21 @@ import com.brokerx.matchingservice.domain.OrderWorking;
 import com.brokerx.matchingservice.domain.Side;
 import com.brokerx.matchingservice.domain.TIF;
 import com.brokerx.matchingservice.domain.Trade;
+import com.brokerx.matchingservice.domain.TradeEvent;
 import com.brokerx.matchingservice.ports.in.dto.OrderDTO;
 import com.brokerx.matchingservice.ports.out.OrderService;
 import com.brokerx.matchingservice.ports.out.OrderWorkingRepository;
+import com.brokerx.matchingservice.ports.out.TradeOutbox;
 import com.brokerx.matchingservice.ports.out.TradeRepository;
 import com.brokerx.matchingservice.ports.out.WalletService;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -35,7 +38,43 @@ class MatchingServiceAdapterTest {
   @Mock TradeRepository trades;
   @Mock OrderService orders;
   @Mock WalletService wallet;
-  @InjectMocks MatchingServiceAdapter engine;
+  MatchingServiceAdapter engine;
+  @Mock TradeOutbox outbox;
+
+  @BeforeEach
+  void setup() {
+    engine = new MatchingServiceAdapter(book, trades, orders, wallet, Optional.empty());
+  }
+
+  @Test
+  void asyncSellWritesMatchedTradeInsteadOfCallingWalletAndSendingReports() {
+    engine = new MatchingServiceAdapter(book, trades, orders, wallet, Optional.of(outbox));
+    OrderDTO sell = incoming(Side.SELL, OrderType.MARKET, TIF.IOC);
+    OrderWorking bid = resting(Side.BUY, 2);
+    when(book.lockBestBidAny("AAPL")).thenReturn(Optional.of(bid)).thenReturn(Optional.empty());
+    engine.accept(sell);
+    var saved = ArgumentCaptor.forClass(Trade.class);
+    verify(trades).save(saved.capture());
+    Trade trade = saved.getValue();
+    verify(outbox)
+        .append(
+            new TradeEvent(
+                trade.getId(),
+                bid.getOrderId(),
+                sell.id(),
+                bid.getAccountId(),
+                sell.accountId(),
+                "AAPL",
+                bid.getLimitPrice(),
+                2,
+                0,
+                3,
+                trade.getTradedAt()));
+    verify(orders).updateOrderStatus(sell.id(), OrderStatus.WORKING);
+    verify(orders).updateOrderStatus(sell.id(), OrderStatus.CANCELED);
+    verifyNoMoreInteractions(orders);
+    verifyNoInteractions(wallet);
+  }
 
   @Test
   void buyExecutesAtRestingPriceAndReportsBothSides() {

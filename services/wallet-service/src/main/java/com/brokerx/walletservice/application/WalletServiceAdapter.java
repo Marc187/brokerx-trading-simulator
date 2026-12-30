@@ -2,6 +2,7 @@ package com.brokerx.walletservice.application;
 
 import ch.qos.logback.classic.Logger;
 import com.brokerx.walletservice.domain.Position;
+import com.brokerx.walletservice.domain.SettlementRejected;
 import com.brokerx.walletservice.domain.Wallet;
 import com.brokerx.walletservice.ports.in.WalletService;
 import com.brokerx.walletservice.ports.in.dto.ApplyFillCommand;
@@ -97,8 +98,10 @@ public class WalletServiceAdapter implements WalletService {
     BigDecimal price = applyFillCommand.price();
 
     if (buyerId.equals(sellerId)) {
-      throw new IllegalArgumentException("Buyer and seller must be different accounts");
+      throw new SettlementRejected("Buyer and seller must be different accounts");
     }
+    if (quantity <= 0 || price == null || price.signum() <= 0)
+      throw new SettlementRejected("Invalid fill amount");
     BigDecimal total = price.multiply(BigDecimal.valueOf(quantity));
     // Opposite trades must lock the same two wallets in the same order.
     boolean buyerFirst = buyerId.compareTo(sellerId) < 0;
@@ -107,6 +110,8 @@ public class WalletServiceAdapter implements WalletService {
     Wallet buyerWallet = buyerFirst ? first : second;
     Wallet sellerWallet = buyerFirst ? second : first;
 
+    if (buyerWallet.getBalance().compareTo(total) < 0)
+      throw new SettlementRejected("Insufficient buyer funds");
     buyerWallet.withdraw(total);
     sellerWallet.deposit(total);
     walletRepository.save(buyerWallet);
@@ -118,7 +123,7 @@ public class WalletServiceAdapter implements WalletService {
         positionRepository
             .findPositionByAccountIdAndSymbol(sellerId, symbol)
             .orElseThrow(
-                () -> new IllegalStateException("Seller has no position for symbol " + symbol));
+                () -> new SettlementRejected("Seller has no position for symbol " + symbol));
 
     Optional<Position> buyerPosOpt =
         positionRepository.findPositionByAccountIdAndSymbol(buyerId, symbol);
@@ -140,7 +145,7 @@ public class WalletServiceAdapter implements WalletService {
     BigInteger sellerNewQuantity =
         sellerPosition.getQuantity().subtract(BigInteger.valueOf(quantity));
     if (sellerNewQuantity.compareTo(BigInteger.ZERO) < 0) {
-      throw new IllegalStateException("Seller has no position for symbol " + symbol);
+      throw new SettlementRejected("Seller has no position for symbol " + symbol);
     }
 
     sellerPosition.setQuantity(sellerNewQuantity);

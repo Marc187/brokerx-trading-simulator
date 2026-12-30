@@ -31,7 +31,11 @@ class OrderPlacementTest {
   private final MatchingService matching = mock(MatchingService.class);
   private final OrderRepository orders = mock(OrderRepository.class);
   private final OrderServiceAdapter service =
-      new OrderServiceAdapter(orders, new PreTradeChecksAdapter(wallet), matching);
+      new OrderServiceAdapter(
+          orders,
+          new PreTradeChecksAdapter(wallet),
+          matching,
+          mock(com.brokerx.orderservice.application.ExecutionLedger.class));
   private final UUID account = UUID.randomUUID();
   private final UUID clientId = UUID.randomUUID();
 

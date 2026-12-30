@@ -45,6 +45,12 @@ export default function Orders() {
     return () => controller.abort();
   }, [token, revision]);
 
+  useEffect(() => {
+    const refresh = () => setRevision(value => value + 1);
+    window.addEventListener('brokerx:execution', refresh);
+    return () => window.removeEventListener('brokerx:execution', refresh);
+  }, []);
+
   async function cancel() {
     setPending(true);
     try {

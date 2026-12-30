@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 30
     env:
       COMPOSE_PROJECT_NAME: brokerx-ci
+      COMPOSE_FILE: docker-compose.yml:compose.events.yml
       COMPOSE_PARALLEL_LIMIT: '2'
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +38,8 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 5 --retry-connrefused --max-time 15 http://127.0.0.1:4000/ >/dev/null
           python3 scripts/smoke.py
+      - name: Cross two orders and verify Kafka settlement and notifications
+        run: python3 scripts/settlement.py --notifications
       - name: Report container status
         if: failure()
         run: docker compose ps --all

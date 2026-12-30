@@ -94,4 +94,10 @@ From the root, `mvn validate` checks the active module structure with Java 21. F
 
 BrokerX began as a LOG430 software architecture project at École de technologie supérieure (ÉTS). Use fictional data and local credentials only. The simulator has no connection to a real exchange.
 
-The current implementation uses synchronous HTTP. The event-driven design, transactional outbox, choreographed saga, external market feed and execution notifications remain proposed work. The Market and Notification service skeletons are excluded from the local stack. The [architecture notes](docs/architecture/evolution.md) distinguish those goals from the running system and explain what happens when a service fails.
+The default stack uses HTTP. For [Kafka settlement, recovery tests and benchmark results](docs/architecture/settlement.md), start the same project with the event overlay.
+
+```sh
+docker compose -f docker-compose.yml -f compose.events.yml up -d --build --wait
+```
+
+Matching records trades in a transactional outbox. Wallet consumes them and publishes settlements through a second outbox. Orders records both execution reports and notifies signed-in traders through authenticated long polling. Submission and cancellation still use HTTP. Rejected settlements require manual reconciliation. See [architecture evolution](docs/architecture/evolution.md).

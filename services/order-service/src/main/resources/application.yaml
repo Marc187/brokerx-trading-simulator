@@ -13,6 +13,12 @@ springdoc:
     url: /api/v1/orders/v3/api-docs
 
 spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
   jackson:
     deserialization:
       accept-float-as-int: false

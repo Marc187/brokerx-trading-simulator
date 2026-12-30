@@ -29,8 +29,12 @@
         "refresh": 1,
         "sort": 1,
         "multi": false,
-        "includeAll": false,
-        "current": {}
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "allValue": ".*"
       }
     ]
   },
@@ -74,7 +78,7 @@
             "type": "prometheus",
             "uid": "brokerx-prometheus"
           },
-          "expr": "histogram_quantile(0.95,\n  sum by (le, application, method, uri)(\n    rate(http_server_requests_seconds_bucket{application=~\"$application|.*\"}[5m])\n  )\n)",
+          "expr": "histogram_quantile(0.95,\n  sum by (le, application, method, uri)(\n    rate(http_server_requests_seconds_bucket{application=~\"$application\"}[5m])\n  )\n)",
           "legendFormat": "{{application}} {{method}} {{uri}}"
         }
       ]
@@ -117,7 +121,7 @@
             "type": "prometheus",
             "uid": "brokerx-prometheus"
           },
-          "expr": "sum by (application, method, uri)(\n  rate(http_server_requests_seconds_count{application=~\"$application|.*\"}[1m])\n)",
+          "expr": "sum by (application, method, uri)(\n  rate(http_server_requests_seconds_count{application=~\"$application\"}[1m])\n)",
           "legendFormat": "{{application}} {{method}} {{uri}}"
         }
       ]
@@ -160,7 +164,7 @@
             "type": "prometheus",
             "uid": "brokerx-prometheus"
           },
-          "expr": "sum by (application, status)(\n  rate(http_server_requests_seconds_count{status!~\"2..\", application=~\"$application|.*\"}[5m])\n)",
+          "expr": "sum by (application, status)(\n  rate(http_server_requests_seconds_count{status!~\"2..\", application=~\"$application\"}[5m])\n)",
           "legendFormat": "{{application}} status={{status}}"
         }
       ]
@@ -203,8 +207,51 @@
             "type": "prometheus",
             "uid": "brokerx-prometheus"
           },
-          "expr": "process_cpu_usage{application=~\"$application|.*\"}",
+          "expr": "process_cpu_usage{application=~\"$application\"}",
           "legendFormat": "{{application}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Matched trades awaiting Kafka acknowledgement",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "brokerx-prometheus"
+          },
+          "expr": "brokerx_outbox_pending",
+          "legendFormat": "Pending trades"
         }
       ]
     }

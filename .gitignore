@@ -134,3 +134,7 @@ bin/
 
 # Original academic report contains a student identifier
 /docs/rapport/log430-rapport-projet-phase-3.pdf
+
+__pycache__/
+!**/src/main/java/**/ports/out/
+!**/src/main/java/**/adapters/out/

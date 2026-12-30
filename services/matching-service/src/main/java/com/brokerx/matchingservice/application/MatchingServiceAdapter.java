@@ -5,6 +5,7 @@ import com.brokerx.matchingservice.ports.in.MatchingService;
 import com.brokerx.matchingservice.ports.in.dto.OrderDTO;
 import com.brokerx.matchingservice.ports.out.OrderService;
 import com.brokerx.matchingservice.ports.out.OrderWorkingRepository;
+import com.brokerx.matchingservice.ports.out.TradeOutbox;
 import com.brokerx.matchingservice.ports.out.TradeRepository;
 import com.brokerx.matchingservice.ports.out.WalletService;
 import java.math.BigDecimal;
@@ -20,12 +21,15 @@ public class MatchingServiceAdapter implements MatchingService {
   private final TradeRepository tradeRepository;
   private final OrderService orderService;
   private final WalletService walletService;
+  private final Optional<TradeOutbox> outbox;
 
   public MatchingServiceAdapter(
       OrderWorkingRepository orderWorkingRepository,
       TradeRepository tradeRepository,
       OrderService orderService,
-      WalletService walletService) {
+      WalletService walletService,
+      Optional<TradeOutbox> outbox) {
+    this.outbox = outbox;
 
     this.orderService = orderService;
     this.walletService = walletService;
@@ -134,8 +138,7 @@ public class MatchingServiceAdapter implements MatchingService {
           Trade.create(buyOrderId, sellOrderId, order.getSymbol(), tradePrice, tradeQuantity);
       tradeRepository.save(trade);
 
-      // Move cash & positions
-      walletService.applyFill(trade, buyerAccountId, sellerAccountId);
+      if (outbox.isEmpty()) walletService.applyFill(trade, buyerAccountId, sellerAccountId);
 
       // Update in-memory / DB order state (remaining qty, status)
       order.applyFill(tradeQuantity);
@@ -144,24 +147,47 @@ public class MatchingServiceAdapter implements MatchingService {
       orderWorkingRepository.save(order);
       orderWorkingRepository.save(bestOrder);
 
-      // --- Execution reports are the *only* way we inform OrderService about fills ---
-      orderService.sendExecutionReport(
-          order.getOrderId(),
-          trade.getId(),
-          trade.getPrice(),
-          trade.getQuantity(),
-          order.getRemainingQuantity(),
-          order.getStatus()); // NEW / PARTIALLY_FILLED / FILLED…
+      if (outbox.isPresent()) {
+        long buyRemaining =
+            order.getSide() == Side.BUY
+                ? order.getRemainingQuantity()
+                : bestOrder.getRemainingQuantity();
+        long sellRemaining =
+            order.getSide() == Side.SELL
+                ? order.getRemainingQuantity()
+                : bestOrder.getRemainingQuantity();
+        outbox
+            .get()
+            .append(
+                new TradeEvent(
+                    trade.getId(),
+                    buyOrderId,
+                    sellOrderId,
+                    buyerAccountId,
+                    sellerAccountId,
+                    order.getSymbol(),
+                    tradePrice,
+                    tradeQuantity,
+                    buyRemaining,
+                    sellRemaining,
+                    trade.getTradedAt()));
+      } else {
+        orderService.sendExecutionReport(
+            order.getOrderId(),
+            trade.getId(),
+            trade.getPrice(),
+            trade.getQuantity(),
+            order.getRemainingQuantity(),
+            order.getStatus()); // NEW / PARTIALLY_FILLED / FILLED…
 
-      orderService.sendExecutionReport(
-          bestOrder.getOrderId(),
-          trade.getId(),
-          trade.getPrice(),
-          trade.getQuantity(),
-          bestOrder.getRemainingQuantity(),
-          bestOrder.getStatus());
-
-      // We do NOT call updateOrderStatus(FILLED) here anymore.
+        orderService.sendExecutionReport(
+            bestOrder.getOrderId(),
+            trade.getId(),
+            trade.getPrice(),
+            trade.getQuantity(),
+            bestOrder.getRemainingQuantity(),
+            bestOrder.getStatus());
+      }
       // The OrderService should derive the final status from the execution reports.
 
       if (order.getRemainingQuantity() == 0) {

@@ -41,15 +41,8 @@ sequenceDiagram
 
 Suppose Wallet commits a fill, then the connection fails before Matching receives the response. Rolling back Matching's local transaction cannot reverse the committed wallet change. Orders now returns HTTP 502 with the saved order ID if the matching request fails. It leaves the recorded state untouched because an execution report might already have arrived. [See the current order flow](../4plus1/order-flow.md). A timeout leaves the outcome uncertain, and replaying the request blindly could apply the same fill twice.
 
-## 3. Event-driven execution as a design goal
+## 3. Event-driven settlement
 
-The final course phase targeted UC-07, internal matching and execution. Earlier design documents may describe Kafka and an outbox in the present tense. These describe the proposed architecture. The current runtime has no Kafka relay or choreographed saga. Market data streaming and notification delivery are also unfinished.
+The [UC-07 Kafka overlay](settlement.md) changes the boundary after a match. Submission to Matching remains synchronous. The trade and its outbound message commit together. A second local transaction in Wallet deduplicates by trade ID, moves cash and shares and queues the settlement. Orders consumes that outcome to update both sides and create notification receipts.
 
-A practical migration would start with the failure case above.
-
-1. Save an accepted order and its outbound event in the same local transaction. Have a relay retry publication to Kafka.
-2. Deduplicate incoming events and persist each trade with a stable identifier. Partition by instrument to coordinate the work for a symbol.
-3. Make Wallet apply a given trade ID once, with the deduplication record and balance changes in one transaction. Publish the outcome for Orders and Matching to consume.
-4. Define explicit recovery states for failed settlement. Test duplicate delivery, worker restarts and a crash after the wallet commit.
-
-Compare end-to-end time from submission to settlement separately from HTTP acknowledgment latency. Record the workload, concurrency, hardware, error rate and unresolved trades for each run. Faster acknowledgment alone would say little about execution speed.
+This is a forward-only choreography. A business refusal is persisted for manual reconciliation. Automatic compensation, reservations and a durable queue for unmatched submissions remain open work. The course diagrams describe a broader target.

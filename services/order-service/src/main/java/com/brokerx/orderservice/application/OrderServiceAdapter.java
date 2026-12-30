@@ -22,11 +22,14 @@ public class OrderServiceAdapter implements OrderService {
   private final OrderRepository orderRepository;
   private final PreTradeChecks preTradeChecks;
   private final MatchingService matchingService;
+  private final ExecutionLedger ledger;
 
   public OrderServiceAdapter(
       OrderRepository orderRepository,
       PreTradeChecks preTradeChecks,
-      MatchingService matchingService) {
+      MatchingService matchingService,
+      ExecutionLedger ledger) {
+    this.ledger = ledger;
     this.orderRepository = orderRepository;
     this.preTradeChecks = preTradeChecks;
     this.matchingService = matchingService;
@@ -117,16 +120,7 @@ public class OrderServiceAdapter implements OrderService {
   @Transactional
   @Override
   public void recordExecutionReport(UUID orderId, ExecutionReportRequest report) {
-    Order order =
-        orderRepository
-            .lockById(orderId)
-            .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
-
-    if (order.getStatus() == OrderStatus.CANCELED || order.getStatus() == OrderStatus.FILLED)
-      return;
-    order.setStatus(report.newStatus());
-    order.setRemainingQuantity(report.remainingQuantity());
-    orderRepository.save(order);
+    ledger.report(orderId, report.tradeId(), report.price(), report.quantity());
   }
 
   // Do not hold an Orders lock across HTTP: an in-flight fill may still call back to Orders.

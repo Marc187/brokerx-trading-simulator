@@ -1,3 +1,4 @@
+import ExecutionNotice from "./ExecutionNotice";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "@/auth/useAuth";
 
@@ -8,5 +9,6 @@ export default function Navbar({ name }) {
     <div className="bx-links">{["Portfolio", "Market", "Orders", "Wallet"].map(label =>
       <NavLink key={label} to={"/" + label.toLowerCase()}>{label}</NavLink>)}</div>
     <div className="bx-user"><span>{name}</span><button onClick={logout}>Sign out</button></div>
+    <ExecutionNotice />
   </nav>;
 }
