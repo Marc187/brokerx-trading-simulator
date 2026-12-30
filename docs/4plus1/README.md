@@ -41,6 +41,8 @@ flowchart LR
     N --> A[Auth]
     N --> W[Wallet]
     N --> O[Orders]
+    A -->|Create wallet| G
+    O -->|Pre-trade checks| G
     O -->|Submit or cancel| M[Matching]
     M -->|Order status| O
     A --> AD[(Auth DB)]

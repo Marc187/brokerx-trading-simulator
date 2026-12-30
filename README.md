@@ -4,13 +4,32 @@
 
 What happens when a buyer wants five shares and only two are available? BrokerX matches two, keeps the remaining three open and lets the buyer cancel them without reversing the completed trade.
 
-[Deployment](#deployment) · [Run locally](#run-locally) · [Screenshots](docs/demo/README.md) · [Architecture milestones](docs/architecture/milestones.md) · [Failures and benchmarks](docs/architecture/settlement.md)
+[Deployment](#deployment) · [Domain model](#domain-driven-design) · [Run locally](#run-locally) · [Screenshots](docs/demo/README.md) · [Architecture milestones](docs/architecture/milestones.md) · [Failures and benchmarks](docs/architecture/settlement.md)
 
 ## Deployment
 
 [![BrokerX deployment on one Docker host with 15 containers, four PostgreSQL databases, Kafka, Mailpit, Prometheus and Grafana](docs/4plus1/deployment-view/current.svg)](docs/4plus1/deployment-view/current.svg)
 
 The [Kafka overlay](compose.events.yml) runs **one instance of each service**. The [HTTP baseline](docker-compose.yml) runs 14 containers and uses direct callbacks instead of Kafka. The [original course diagram](docs/4plus1/deployment-view/deployment-diagram.png) shows the earlier VM design.
+
+Each domain service has **one PostgreSQL 16 instance and one persistent volume**. The four databases hold different data. There are no standby or read replicas. Kafka also runs on a single broker with replication factor 1.
+
+### Which calls go through the gateway?
+
+| Caller | Route | Purpose |
+| --- | --- | --- |
+| Auth | API Gateway → NGINX → Wallet | Create a wallet when an account is verified. |
+| Orders | API Gateway → NGINX → Wallet | Check the instrument, available cash or position before accepting an order. |
+| Orders | Direct HTTP → Matching | Submit an order or cancel its unfilled remainder. |
+| Matching | Direct HTTP → Orders | Report working, rejected or canceled status. |
+
+In Kafka mode, Wallet consumes matched trades and publishes settlement outcomes. In HTTP mode, Matching calls Wallet and sends execution reports to Orders directly. The gateway blocks public access to internal matching and settlement routes.
+
+## Domain-driven design
+
+The service boundaries grew out of the [bounded context map](docs/ddd/bounded-contexts.puml), [domain model](docs/ddd/domain-model.png) and [use cases](docs/ddd/UC/). The key distinction is what each context means by an order. **Orders** owns the customer's instruction and records settled quantities. **Matching** owns the order book and tracks what can still trade. A match can consume liquidity before settlement succeeds.
+
+**Auth** owns identity and account verification. **Wallet** owns cash and positions, so both sides of a transfer commit in one database transaction. The original design also modeled market data separately. In this demo, Wallet supplies simulated quotes and Orders delivers execution notifications.
 
 ## Trading demo
 
@@ -77,13 +96,11 @@ flowchart LR
     N --> A[Auth]
     N --> W[Wallet]
     N --> O[Orders]
-    M[Matching]
-    O -->|Submit or cancel| M
-    M -->|Matched trade| K[Kafka]
-    K -->|Trade| W
-    W -->|Outcome| K
-    K -->|Settlement or refusal| O
-    K -->|Refusal| M
+    A -->|Create wallet| GW
+    O -->|Pre-trade checks| GW
+    O -->|Submit or cancel| M[Matching]
+    M -->|Apply fill| W
+    M -->|Status and execution reports| O
 ```
 
 Submission to Matching uses internal HTTP. The Kafka overlay handles settlement. The baseline uses internal HTTP callbacks. The public gateway blocks direct access to these operations. Each of the four domain services owns a PostgreSQL database. The gateway exposes the API at `http://localhost:8080/api/v1`.
@@ -107,7 +124,7 @@ An authenticated owner may cancel the remaining quantity of a working or partial
 
 | Directory | Contents |
 | --- | --- |
-| [services](services/) | Gateway and four active Spring Boot services, plus two inactive prototypes |
+| [services](services/) | Gateway and four Spring Boot domain services |
 | [frontend](frontend/) | React client |
 | [infrastructure](infrastructure/) | NGINX, Prometheus and Grafana provisioning |
 | [tests/load](tests/load/) | Local k6 read and order profiles |
