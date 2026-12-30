@@ -58,17 +58,27 @@ public class OrderServiceAdapter implements OrderService {
             orderCommand.quantity(),
             orderCommand.limitPrice());
 
+    String rejection = null;
     try {
       preTradeChecks.assertValid(orderCommand);
-
+      order.setStatus(OrderStatus.WORKING);
     } catch (PreTradeChecks.PreTradeException ex) {
       order.setStatus(OrderStatus.REJECTED);
-      order = orderRepository.save(order);
-      return new OrderResponse(order.getId(), order.getStatus(), ex.getMessage());
+      rejection = ex.getMessage();
     }
 
-    order.setStatus(OrderStatus.WORKING);
-    order = orderRepository.save(order);
+    // A concurrent request can win after the first lookup. Only the inserter may dispatch.
+    if (!orderRepository.insertIfAbsent(order)) {
+      var winner =
+          orderRepository
+              .findByAccountIdAndClientOrderId(
+                  orderCommand.accountId(), orderCommand.clientOrderId())
+              .orElseThrow();
+      return new OrderResponse(winner.getId(), winner.getStatus(), null);
+    }
+    if (order.getStatus() == OrderStatus.REJECTED) {
+      return new OrderResponse(order.getId(), order.getStatus(), rejection);
+    }
 
     // A failed HTTP response cannot undo a fill that Matching already committed.
     try {

@@ -50,7 +50,7 @@ class OrderPlacementTest {
                 BigDecimal.TEN,
                 true,
                 Instant.EPOCH));
-    when(orders.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(orders.insertIfAbsent(any(Order.class))).thenReturn(true);
     return new OrderCommand(
         account, clientId, "AAPL", side, OrderType.LIMIT, TIF.DAY, 2, new BigDecimal(price));
   }
@@ -66,7 +66,7 @@ class OrderPlacementTest {
     var result = service.placeOrder(cmd);
     assertEquals(prior.getId(), result.orderId());
     assertEquals(OrderStatus.FILLED, result.status());
-    verify(orders, never()).save(any());
+    verify(orders, never()).insertIfAbsent(any());
     verifyNoInteractions(wallet, matching);
   }
 
@@ -76,7 +76,7 @@ class OrderPlacementTest {
     var response = service.placeOrder(limit(Side.BUY, "110.00"));
     assertEquals(OrderStatus.WORKING, response.status());
     var sequence = inOrder(orders, matching);
-    sequence.verify(orders).save(argThat(o -> response.orderId().equals(o.getId())));
+    sequence.verify(orders).insertIfAbsent(argThat(o -> response.orderId().equals(o.getId())));
     sequence
         .verify(matching)
         .enqueueForMatching(argThat(o -> response.orderId().equals(o.getId())));
@@ -130,9 +130,9 @@ class OrderPlacementTest {
         assertThrows(
             OrderServiceAdapter.MatchingOutcomeUnknown.class, () -> service.placeOrder(cmd));
     assertFalse(error.getMessage().contains("upstream details"));
-    verify(orders, times(1)).save(any());
+    verify(orders, times(1)).insertIfAbsent(any());
     verify(orders)
-        .save(
+        .insertIfAbsent(
             argThat(o -> o.getId().equals(error.orderId) && o.getStatus() == OrderStatus.WORKING));
   }
 
@@ -140,16 +140,16 @@ class OrderPlacementTest {
   void databaseFailureDoesNotTriggerAnotherWrite() {
     var cmd = limit(Side.BUY, "100");
     when(wallet.getBalance(account)).thenReturn(new BigDecimal("220"));
-    when(orders.save(any())).thenThrow(new IllegalStateException("database unavailable"));
+    when(orders.insertIfAbsent(any())).thenThrow(new IllegalStateException("database unavailable"));
     assertThrows(IllegalStateException.class, () -> service.placeOrder(cmd));
-    verify(orders, times(1)).save(any());
+    verify(orders, times(1)).insertIfAbsent(any());
     verifyNoInteractions(matching);
   }
 
   private void reject(OrderCommand cmd) {
     var response = service.placeOrder(cmd);
     assertEquals(OrderStatus.REJECTED, response.status());
-    verify(orders).save(argThat(o -> o.getStatus() == OrderStatus.REJECTED));
+    verify(orders).insertIfAbsent(argThat(o -> o.getStatus() == OrderStatus.REJECTED));
     verifyNoInteractions(matching);
   }
 

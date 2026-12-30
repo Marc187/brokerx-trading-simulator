@@ -13,6 +13,8 @@ public interface OrderRepository {
 
   List<Order> findByAccountId(UUID accountId);
 
+  boolean insertIfAbsent(Order order);
+
   Order save(Order o);
 
   boolean cancelRemaining(UUID orderId, UUID accountId);

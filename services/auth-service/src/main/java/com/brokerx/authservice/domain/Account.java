@@ -3,7 +3,6 @@ package com.brokerx.authservice.domain;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
-import lombok.Setter;
 
 @Getter
 public class Account {
@@ -13,7 +12,7 @@ public class Account {
   private final String firstName;
   private final String lastName;
   private AccountStatus status;
-  @Setter private Instant activatedAt;
+  private Instant activatedAt;
   private String verificationToken;
   private Instant verificationExpiresAt;
 
@@ -67,9 +66,5 @@ public class Account {
 
   public boolean isActive() {
     return this.status == AccountStatus.ACTIVE;
-  }
-
-  public void reject() {
-    this.status = AccountStatus.REJECTED;
   }
 }

@@ -8,7 +8,7 @@ BrokerX began with one application and evolved around a single question. What gu
 
 The first version grouped registration, authentication and virtual deposits in one Spring application. Domain rules were separated from persistence and HTTP through ports and adapters. A single database transaction could cover changes owned by that application. Deployment was simple, but changing one feature meant releasing the whole application.
 
-## 2. REST services in the current implementation
+## 2. HTTP baseline
 
 Auth, Wallet, Orders and Matching run independently behind Spring Cloud Gateway and NGINX. Each service owns its data. Splitting Orders from Matching separates the customer's order history from the working order book. The cost is that a single fill touches three databases.
 
@@ -32,12 +32,12 @@ sequenceDiagram
 
 ### Reading the code
 
-- [Order placement](../../services/order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) checks for an existing client order ID within an account before saving an order. A lookup alone cannot establish safety under concurrent retries.
-- [The HTTP adapter](../../services/order-service/src/main/java/com/brokerx/orderservice/adapters/out/MatchingServiceAdapter.java) waits for Matching to respond. Despite the method name `enqueueForMatching`, there is no durable queue.
+- [Order placement](../../services/order-service/src/main/java/com/brokerx/orderservice/application/OrderServiceAdapter.java) checks for an existing client order ID within an account before saving an order. A conditional database insert closes the race between lookup and dispatch. [Concurrent placement tests](../../services/order-service/src/test/java/com/brokerx/orderservice/ConcurrentPlacementTest.java) check this boundary.
+- [The HTTP adapter](../../services/order-service/src/main/java/com/brokerx/orderservice/adapters/out/MatchingServiceAdapter.java) waits for Matching to respond. The service does not queue failed submissions for automatic retry.
 - [The matching loop](../../services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java) executes at the resting order's price. Queries prioritize price and then creation time. PostgreSQL's `SKIP LOCKED` can bypass a better-priced locked row under contention, so strict global ordering is unproven.
 - A market order with DAY validity is rejected. Immediate-or-cancel cancels the unfilled remainder. The fill-or-kill precheck considers a single resting order, so several smaller orders cannot jointly satisfy that precheck.
 
-### Failure case worth testing
+### Lost response in the HTTP baseline
 
 Suppose Wallet commits a fill, then the connection fails before Matching receives the response. Rolling back Matching's local transaction cannot reverse the committed wallet change. Orders now returns HTTP 502 with the saved order ID if the matching request fails. It leaves the recorded state untouched because an execution report might already have arrived. [See the current order flow](../4plus1/order-flow.md). A timeout leaves the outcome uncertain, and replaying the request blindly could apply the same fill twice.
 

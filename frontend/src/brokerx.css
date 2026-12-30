@@ -1,6 +1,6 @@
 body {background:#f5f6f8;color:#162139;font-family:Inter,system-ui,sans-serif}
 .btn {border-radius:9px;font-weight:600;padding:.65rem 1.1rem}
-.btn-dark,.btn-primary {background:#152543;border-color:#152543}
+.btn-dark {background:#152543;border-color:#152543}
 .card {border:1px solid #dde3eb;border-radius:18px}
 .bx-nav,.bx-head,.bx-actions,.bx-links,.bx-user,.bx-summary,.bx-line,.bx-stats {display:flex;align-items:center;justify-content:space-between;gap:18px}
 .bx-nav {background:white;border-bottom:1px solid #dfe5ed;padding:0 max(5%,calc((100% - 1140px)/2));min-height:76px}

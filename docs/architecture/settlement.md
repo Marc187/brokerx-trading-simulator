@@ -55,9 +55,11 @@ Orders processes the refusal independently and cancels both orders. Only success
 
 The compensation script creates a two-share sell order, simulates inventory depletion for its synthetic account, then submits a one-share buy. It checks the void marker, canceled remainder, both notifications, original unfilled quantities, cash and share balances. Use a dedicated demo project with no other traders.
 
-## Local comparison
+## Earlier local comparison
 
-One run per mode, Docker Desktop (16 logical CPUs, about 7.7 GiB available to Docker), k6 1.4.2, two virtual users sharing two test accounts, 20 iterations after exercising each stack. Each iteration submits a sell then a crossing buy for one AAPL at $180. Timing starts at buy submission. The second measurement includes polling both histories with 50 ms sleeps. The baseline used commit 55dbee8. The overlay run includes the new notification ledger.
+For the current code, see the [paired benchmark with raw CSV data](../../tests/load/README.md).
+
+One run per mode, Docker Desktop (16 logical CPUs, about 7.7 GiB available to Docker), k6 1.4.2, two virtual users sharing two test accounts, 20 iterations after exercising each stack. Each iteration submits a sell then a crossing buy for one AAPL at $180. Timing starts at buy submission. The second measurement includes polling both histories with 50 ms sleeps. The baseline used the HTTP-only version before the Kafka migration. The overlay run includes the new notification ledger.
 
 | Metric | HTTP baseline | Kafka overlay |
 |---|---:|---:|

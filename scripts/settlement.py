@@ -2,6 +2,7 @@
 import argparse
 import contextlib
 import os
+import json
 from pathlib import Path
 import secrets
 import subprocess
@@ -54,9 +55,9 @@ def run(args):
     start = time.perf_counter()
     if args.load:
         source = Path(__file__).resolve().parents[1] / "tests/load/settlement.js"
-        subprocess.run(["docker", "run", "--rm", "-i", "--add-host=host.docker.internal:host-gateway",
+        result = subprocess.run(["docker", "run", "--rm", "-i", "--add-host=host.docker.internal:host-gateway",
                         "-e", "SELLER", "-e", "BUYER", "-e", "PAIRS", "-e", "TRADERS", "grafana/k6:1.4.2",
-                        "run", "--quiet", "-"], input=source.read_bytes(), check=True,
+                        "run", "--quiet", "-"], input=source.read_bytes(), check=True, stdout=subprocess.PIPE,
                        env=dict(os.environ, SELLER=seller, BUYER=buyer, PAIRS=str(args.count), TRADERS=str(args.vus)))
     for _ in range(0 if args.load else args.count):
         sell = order(seller, "SELL")
@@ -104,7 +105,7 @@ def run(args):
     if receipts and (receipts[0] != receipts[1] or len(receipts[0]) != args.count):
         raise SystemExit("Trade receipts disagree")
     if args.load:
-        return
+        return json.loads(result.stdout)
     print(f"{args.count} pairs, {args.count/elapsed:.2f} pairs/s", file=sys.stderr)
     for name, values in [("buy HTTP", latency), ("both filled", total)]:
         print(f"{name} median {median(values)*1000:.1f} ms, "
@@ -124,4 +125,6 @@ if __name__ == "__main__":
     if args.outage and (args.count != 1 or args.load):
         parser.error("Use a single pair for the recovery check")
     with contextlib.redirect_stdout(None):
-        run(args)
+        metrics = run(args)
+    if metrics:
+        print(json.dumps(metrics, indent=2))

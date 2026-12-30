@@ -1,4 +1,4 @@
-> **Document de cours archivé.** Certaines sections décrivent la cible événementielle. Pour le fonctionnement actuel en HTTP, voir [l’évolution architecturale](../architecture/evolution.md).
+> **Document de cours archivé.** Ce dossier conserve le rapport de phase 2. Pour les modes HTTP et Kafka actuels, consulter [la synthèse arc42](README.md).
 
 # BrokerX - Documentation d’Architecture
 Ce document, basé sur le modèle arc42, décrit l’architecture de la plateforme de courtage en ligne **BrokerX** dans le cadre du projet LOG430 (Phase 2).
@@ -377,7 +377,7 @@ Cette section présente les principales mesures effectuées pour évaluer la per
 
 Je ne peux pas comparer avec la Phase 1, car Prometheus et Grafana n’étaient pas encore implémentés à ce moment-là. Les mesures ci-dessous correspondent uniquement à la Phase 2.
 
-<img src="./grafana.png" alt="Grafana Dashboard">
+> La capture originale est absente. Voir [la configuration du tableau de bord actuel](../../infrastructure/grafana/signals.json).
 
 Le tableau de bord agrège la latence P95 (s), le débit (RPS), le taux d’erreurs (non-2xx) et l’utilisation CPU par service et par route (Les quatre Golden Signals).
 Sur la période observée, lors d’un trafic d’environ 250 ordres par seconde (POST /orders), la latence P95 mesurée pour /orders est d’environ 1,4 s. Ce résultat est très au-dessus de l’objectif de Phase 2 (≤ 250 ms) et n’est donc pas conforme aux attentes de performance.

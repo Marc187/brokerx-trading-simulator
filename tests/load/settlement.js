@@ -40,3 +40,19 @@ export default function () {
   }
   check(false, { settled: x => x });
 }
+
+// Return only numeric metrics. Never export headers or session tokens.
+export function handleSummary(data) {
+  const m = data.metrics;
+  return { stdout: JSON.stringify({
+    pairs: m.iterations.values.count,
+    pairs_s: m.iterations.values.rate,
+    checks: m.checks.values.passes,
+    failed_checks: m.checks.values.fails,
+    requests: m.http_reqs.values.count,
+    error_rate: m.http_req_failed.values.rate,
+    ack_p95_ms: m.buy_ack_ms.values['p(95)'],
+    fill_median_ms: m.both_filled_ms.values.med,
+    fill_p95_ms: m.both_filled_ms.values['p(95)'],
+  }) };
+}

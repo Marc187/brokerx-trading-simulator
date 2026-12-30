@@ -1,6 +1,6 @@
 # Order submission and settlement
 
-This sequence covers the synchronous API. The arrows between domain services show logical calls. The gateway and proxy are omitted where they only forward a request.
+This sequence covers the HTTP baseline. With the [event overlay](../architecture/settlement.md), Matching writes a trade to its outbox instead of invoking the two fill callbacks. The initial submission and cancellation paths are shared. The arrows between domain services show logical calls. The gateway and proxy are omitted where they only forward a request.
 
 ```mermaid
 sequenceDiagram
@@ -35,7 +35,7 @@ sequenceDiagram
     end
 ```
 
-The submission receipt can precede the latest recorded status. Read `GET /orders/me` before resubmitting after a timeout. A new client order ID can create a second trade. A repeated ID is looked up before placement, but simultaneous first attempts still need a concurrency test.
+The submission receipt can precede the latest recorded status. Read `GET /orders/me` before resubmitting after a timeout. A new client order ID can create a second trade. If two requests pass the initial lookup, the database admits one insert per account and client order ID. Only the winning request can dispatch an eligible order. A repeat returns the saved order ID and recorded status. It does not resume dispatch after a crash between insertion and the HTTP call.
 
 ## Transaction boundaries
 
@@ -43,6 +43,7 @@ PostgreSQL serializes balance changes to the same wallet. A missing wallet is in
 
 ## Evidence
 
+- [Concurrent placement tests](../../services/order-service/src/test/java/com/brokerx/orderservice/ConcurrentPlacementTest.java)
 - [Order placement tests](../../services/order-service/src/test/java/com/brokerx/orderservice/OrderPlacementTest.java)
 - [Concurrent deposit tests](../../services/wallet-service/src/test/java/com/brokerx/walletservice/WalletServiceAdapterApplicationTests.java)
 - [Matching engine tests](../../services/matching-service/src/test/java/com/brokerx/matchingservice/MatchingServiceAdapterTest.java)
@@ -52,4 +53,4 @@ PostgreSQL serializes balance changes to the same wallet. A missing wallet is in
 1. Orders reads the authenticated account ID and verifies ownership. A missing or unrelated order returns 404.
 2. Matching conditionally updates the resting row for that account with positive remaining quantity. PostgreSQL serializes the update with fills. A completed trade cannot be undone.
 3. Orders marks the unfilled remainder canceled. A second successful request returns 204. An incompatible state returns 409.
-4. The two databases commit independently. If the response is lost after Matching commits, retry the same cancellation and check order history. This is a recovery path, not an atomic distributed commit.
+4. The two databases commit independently. If the response is lost after Matching commits, retry the same cancellation and check order history. In Kafka mode an already matched trade may still settle after cancellation. The receipt updates the remaining quantity while the order stays canceled.

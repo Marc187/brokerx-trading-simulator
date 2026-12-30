@@ -6,7 +6,7 @@ BrokerX simulates retail trading in a closed market. A customer registers, depos
 
 ## Functional scope
 
-The linked French scenarios describe the original course requirements. Priorities follow the [MVP prioritization](ddd/UC/MoSCoW.md). Coverage refers to the current REST demo. API paths below share the prefix `/api/v1`.
+The linked French scenarios describe the original course requirements. Priorities follow the [MVP prioritization](ddd/UC/MoSCoW.md). Coverage includes the HTTP baseline and the Kafka settlement overlay. API paths below share the prefix `/api/v1`.
 
 | Scenario | Priority | Coverage | Behavior to check |
 | --- | --- | --- | --- |
@@ -35,6 +35,6 @@ For a comparison, use the same host, data set, order mix, warm-up and measuremen
 
 ## Integrity and failure cases
 
-- Submitting the same client order ID twice should create one order. Verify this under concurrent requests, including retries after a timeout.
-- A trade should debit and credit each side once. A timeout after the wallet commits leaves the caller uncertain. The current HTTP flow cannot guarantee one settlement across services. See the [recovery design](architecture/evolution.md).
+- A conditional insert allows one order per account and client order ID, including [concurrent submissions](../services/order-service/src/test/java/com/brokerx/orderservice/ConcurrentPlacementTest.java). A lost acknowledgment can still require manual reconciliation.
+- A trade should debit and credit each side once. A timeout after the wallet commits leaves the caller uncertain. The current HTTP flow cannot guarantee one settlement across services. In Kafka mode the trade ID guards against duplicate processing. See [ADR 008](adr/adr008.md).
 - An append-only audit trail, end-of-day snapshots, post-trade compliance checks and simulated external routing remain outside the demonstrated flow.

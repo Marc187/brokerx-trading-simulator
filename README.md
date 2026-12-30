@@ -1,4 +1,4 @@
-# BrokerX
+# BrokerX Trading Simulator
 
 **A simulated brokerage built with Java 21, Spring Boot, PostgreSQL, Kafka and React.**
 
@@ -13,7 +13,7 @@ What happens when a buyer wants five shares and only two are available? BrokerX 
 - **Order matching.** A PostgreSQL order book selects compatible resting orders by price and creation time. [Matching loop](services/matching-service/src/main/java/com/brokerx/matchingservice/application/MatchingServiceAdapter.java)
 - **Recovery.** Two transactional outboxes relay trades and settlement outcomes. A broker outage test recovered without a duplicate transfer. [Reproduce the outage](docs/architecture/settlement.md)
 - **Compensation.** If inventory runs out after a match, Wallet rolls back the transfer. Matching voids the trade and Orders notifies both accounts. [End-to-end test](scripts/compensation.py)
-- **Trade-off.** In a small two-user comparison, median time to observe both fills rose from 449 ms over HTTP to 765 ms with Kafka. The asynchronous path allows recovery after an interruption. [Method and limitations](docs/architecture/settlement.md#local-comparison)
+- **Performance.** At four virtual users, HTTP completed 15.3-15.7 pairs/s and Kafka completed 10.2-11.6 pairs/s. Kafka adds recovery after interruption. [Reproduce the measurements](tests/load/README.md)
 
 ## Run locally
 

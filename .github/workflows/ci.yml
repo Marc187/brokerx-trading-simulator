@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  source-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the source snapshot for credentials
+        run: |
+          docker run --rm --network none -v "$GITHUB_WORKSPACE:/src:ro" \
+            zricethezav/gitleaks:v8.24.3 dir --no-banner --redact /src
+
   backend:
     runs-on: ubuntu-latest
     strategy:
@@ -65,6 +76,6 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci && npm run build
+      - run: npm ci && npm run lint && npm run build
         working-directory: frontend
       - run: sh scripts/init-env.sh && docker compose config --quiet
