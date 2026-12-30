@@ -100,4 +100,4 @@ The default stack uses HTTP. For [Kafka settlement, recovery tests and benchmark
 docker compose -f docker-compose.yml -f compose.events.yml up -d --build --wait
 ```
 
-Matching records trades in a transactional outbox. Wallet consumes them and publishes settlements through a second outbox. Orders records both execution reports and notifies signed-in traders through authenticated long polling. Submission and cancellation still use HTTP. Rejected settlements require manual reconciliation. See [architecture evolution](docs/architecture/evolution.md).
+Matching records trades in a transactional outbox. Wallet consumes them and publishes settlements through a second outbox. Orders records both execution reports and notifies signed-in traders through authenticated long polling. Submission and cancellation still use HTTP. When Wallet declines a trade, Matching voids it and cancels any open remainder. Orders notifies both traders. Run `python scripts/compensation.py` on the local Kafka demo to reproduce a shortage. See [architecture evolution](docs/architecture/evolution.md).

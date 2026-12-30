@@ -1,0 +1,1 @@
+ALTER TABLE trades ADD COLUMN voided_at TIMESTAMPTZ;

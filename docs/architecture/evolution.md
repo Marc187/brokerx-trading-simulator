@@ -45,4 +45,4 @@ Suppose Wallet commits a fill, then the connection fails before Matching receive
 
 The [UC-07 Kafka overlay](settlement.md) changes the boundary after a match. Submission to Matching remains synchronous. The trade and its outbound message commit together. A second local transaction in Wallet deduplicates by trade ID, moves cash and shares and queues the settlement. Orders consumes that outcome to update both sides and create notification receipts.
 
-This is a forward-only choreography. A business refusal is persisted for manual reconciliation. Automatic compensation, reservations and a durable queue for unmatched submissions remain open work. The course diagrams describe a broader target.
+A rejected settlement triggers compensating actions in Matching and Orders. A canceled order can still receive an earlier valid fill. The rejected trade moves no money or shares. Inventory reservations and a durable queue for unmatched submissions remain open work.

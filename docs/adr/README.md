@@ -12,4 +12,4 @@ The original decisions below are in French. The status notes describe the curren
 | [004 · API gateway](adr004.md) | Adopted | Spring Cloud Gateway routes /api/v1 requests through NGINX to the domain services. |
 | [005 · Transaction integrity and audit](adr005.md) | Partial | Order entry checks client order IDs. End-to-end settlement deduplication and an immutable audit trail remain open. |
 | [006 · Load balancing and caching](adr006.md) | Partial | NGINX routes traffic and Wallet caches the instrument list. A multi-replica performance gain requires a controlled benchmark. |
-| [007 · Kafka choreography](adr007.md) | Proposed | Orders and Matching currently communicate by HTTP. Kafka, transactional outbox relays and a choreographed saga are design goals. |
+| [007 · Kafka choreography](adr007.md) | Partial | The [Kafka overlay](../architecture/settlement.md) implements settlement, refusal compensation and two transactional outboxes. Submission still uses HTTP. |

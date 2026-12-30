@@ -71,7 +71,7 @@ class SettlementEventsTest {
   }
 
   @Test
-  void missingSharesRollsBackCashAndPermanentlyRecordsRefusal() throws Exception {
+  void missingSharesRollsBackCashAndPublishesOnlyRefusalEvenAfterRetry() throws Exception {
     wallets.deposit(new DepositFundsCommand(buyer, new BigDecimal("100")));
     var consumer = new SettlementConsumer(db, transactions, wallets, mapper);
     consumer.settle(payload);
@@ -86,8 +86,20 @@ class SettlementEventsTest {
             String.class,
             trade));
     KafkaTemplate<String, String> kafka = mock(KafkaTemplate.class);
-    new SettlementPublisher(db, kafka).publish();
-    verifyNoInteractions(kafka);
+    var publisher = new SettlementPublisher(db, kafka);
+    when(kafka.send("brokerx.rejected.v1", trade.toString(), payload))
+        .thenReturn(CompletableFuture.failedFuture(new RuntimeException("offline")))
+        .thenReturn(CompletableFuture.completedFuture(null));
+    assertThrows(ExecutionException.class, publisher::publish);
+    assertFalse(published());
+    publisher.publish();
+    assertTrue(published());
+    consumer.settle(payload);
+    publisher.publish();
+    verify(kafka, times(2)).send("brokerx.rejected.v1", trade.toString(), payload);
+    verifyNoMoreInteractions(kafka);
+    assertEquals(100, wallets.getWalletByAccountId(buyer).balance().intValueExact());
+    assertEquals(3, shares(seller));
   }
 
   private boolean published() {

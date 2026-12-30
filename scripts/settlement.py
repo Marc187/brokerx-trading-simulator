@@ -23,22 +23,26 @@ def account():
     return token
 
 
-def order(token, side):
+def order(token, side, quantity=1):
     payload = dict(clientOrderId=str(uuid.uuid4()), symbol="AAPL", side=side,
-                   type="LIMIT", quantity=1, limitPrice=180, tif="DAY")
+                   type="LIMIT", quantity=quantity, limitPrice=180, tif="DAY")
     return request("/orders", payload, token)["orderId"]
 
 
-def run(args):
+def check_book(project):
     query = ("SELECT count(*) FROM orders_working WHERE symbol='AAPL' AND "
              "remaining_quantity>0 AND status IN ('WORKING','PARTIALLY_FILLED') AND "
              "(side='SELL' OR limit_price>=180 OR limit_price IS NULL);")
     active = subprocess.check_output(
-        ["docker", "compose", "-p", args.project, "exec", "-T", "matching-db",
+        ["docker", "compose", "-p", project, "exec", "-T", "matching-db",
          "sh", "-c", "psql -At -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB"],
         input=query, text=True)
     if active.strip() != "0":
         raise SystemExit("Existing orders could cross the fixture. Use an isolated demo stack.")
+
+
+def run(args):
+    check_book(args.project)
     seller, buyer = account(), account()
     seller_id = uuid.UUID(request("/wallets/me", token=seller)["accountId"])
     sql = ("INSERT INTO positions (id,account_id,symbol,quantity) "
@@ -51,9 +55,9 @@ def run(args):
     if args.load:
         source = Path(__file__).resolve().parents[1] / "tests/load/settlement.js"
         subprocess.run(["docker", "run", "--rm", "-i", "--add-host=host.docker.internal:host-gateway",
-                        "-e", "SELLER", "-e", "BUYER", "-e", "PAIRS", "grafana/k6:1.4.2",
+                        "-e", "SELLER", "-e", "BUYER", "-e", "PAIRS", "-e", "TRADERS", "grafana/k6:1.4.2",
                         "run", "--quiet", "-"], input=source.read_bytes(), check=True,
-                       env=dict(os.environ, SELLER=seller, BUYER=buyer, PAIRS=str(args.count)))
+                       env=dict(os.environ, SELLER=seller, BUYER=buyer, PAIRS=str(args.count), TRADERS=str(args.vus)))
     for _ in range(0 if args.load else args.count):
         sell = order(seller, "SELL")
         before = time.perf_counter()
@@ -92,7 +96,10 @@ def run(args):
         if args.notifications:
             rows = request("/orders/me/notifications?after=0&wait=0", token=token)
             receipts.append({r["tradeId"] for r in rows})
-            if len(rows) != args.count or any(r["side"] != ("BUY" if sign < 0 else "SELL") for r in rows):
+            expected_side = "BUY" if sign < 0 else "SELL"
+            if len(rows) != args.count or any(
+                r["side"] != expected_side or r["outcome"] != "SETTLED" for r in rows
+            ):
                 raise SystemExit("Missing, duplicate or misdirected notification")
     if receipts and (receipts[0] != receipts[1] or len(receipts[0]) != args.count):
         raise SystemExit("Trade receipts disagree")
@@ -112,6 +119,7 @@ if __name__ == "__main__":
     parser.add_argument("--outage", action="store_true",
                         help="Stop and restart the test project's Kafka broker during a fill")
     parser.add_argument("--load", action="store_true", help="Run k6 with two concurrent traders")
+    parser.add_argument("--vus", type=int, choices=range(1, 9), default=2)
     args = parser.parse_args()
     if args.outage and (args.count != 1 or args.load):
         parser.error("Use a single pair for the recovery check")

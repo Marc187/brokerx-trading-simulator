@@ -5,6 +5,7 @@ Start with the [local demo](../README.md), then use the [requirements matrix](re
 | Question | Reference |
 | --- | --- |
 | How does an order move between services? | [Architecture evolution and failure scenario](architecture/evolution.md) |
+| How does settlement recover after refusal? | [Kafka flow and compensation test](architecture/settlement.md) |
 | Which decisions still apply? | [Decision register](adr/README.md) |
 | How do I verify a fresh installation? | [Local smoke test](../scripts/smoke.py) |
 | What runs together? | [Docker Compose](../docker-compose.yml) |

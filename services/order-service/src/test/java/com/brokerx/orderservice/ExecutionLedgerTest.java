@@ -61,7 +61,8 @@ class ExecutionLedgerTest {
 
   @AfterEach
   void cleanup() {
-    db.update("DELETE FROM execution_notifications WHERE trade_id=?", trade);
+    db.update(
+        "DELETE FROM execution_notifications WHERE order_id IN (?,?)", buy.getId(), sell.getId());
     db.update("DELETE FROM orders WHERE id IN (?,?)", buy.getId(), sell.getId());
   }
 
@@ -87,6 +88,7 @@ class ExecutionLedgerTest {
         .isEqualTo(OrderStatus.FILLED);
     assertThat(stranger.hasResult()).isFalse();
     var receipt = (Notification) ((java.util.List<?>) waiting.getResult()).getFirst();
+    assertThat(receipt.outcome()).isEqualTo("SETTLED");
     assertThat(receipt.orderId()).isEqualTo(buy.getId());
     assertThat(notifications.notifications(user(buy), receipt.id(), 0).getResult())
         .isEqualTo(java.util.List.of());
@@ -99,11 +101,44 @@ class ExecutionLedgerTest {
   }
 
   @Test
+  void duplicateRejectionCancelsBothSidesOnceWithoutCountingSharesAndPreservesLateFills()
+      throws Exception {
+    var consumer = new SettlementConsumer(mapper, ledger);
+    var payload =
+        """
+      {"tradeId":"%s","buyOrderId":"%s","sellOrderId":"%s","buyerAccountId":"%s","sellerAccountId":"%s",
+       "symbol":"AAPL","price":10,"quantity":2,"buyRemaining":1,"sellRemaining":0,"tradedAt":"2025-12-01T00:00:00Z"}
+      """
+            .formatted(trade, buy.getId(), sell.getId(), buy.getAccountId(), sell.getAccountId());
+    var waiting = notifications.notifications(user(buy), 0, 10);
+    consumer.reject(payload);
+    consumer.reject(payload);
+    var receipt = (Notification) ((java.util.List<?>) waiting.getResult()).getFirst();
+    assertThat(receipt.outcome()).isEqualTo("REJECTED");
+    assertThat(receipt.remainingQuantity()).isEqualTo(3);
+    for (var original : java.util.List.of(buy, sell)) {
+      var updated = orders.findById(original.getId()).orElseThrow();
+      assertThat(updated.getStatus()).isEqualTo(OrderStatus.CANCELED);
+      assertThat(updated.getRemainingQuantity()).isEqualTo(original.getRemainingQuantity());
+      var rows = (java.util.List<?>) notifications.notifications(user(original), 0, 0).getResult();
+      assertThat(rows).hasSize(1);
+      assertThat(((Notification) rows.getFirst()).outcome()).isEqualTo("REJECTED");
+    }
+    assertThatThrownBy(() -> consumer.receive(payload)).isInstanceOf(IllegalStateException.class);
+    ledger.report(buy.getId(), UUID.randomUUID(), BigDecimal.TEN, 1);
+    consumer.reject(payload);
+    var after = orders.findById(buy.getId()).orElseThrow();
+    assertThat(after.getRemainingQuantity()).isEqualTo(2);
+    assertThat(after.getStatus()).isEqualTo(OrderStatus.CANCELED);
+  }
+
+  @Test
   void failedSellerRollsBackBuyerAndSuppressesNotifications() {
     var waiting = notifications.notifications(user(buy), 0, 10);
     assertThatThrownBy(
             () ->
-                ledger.settle(
+                ledger.resolve(
+                    ExecutionLedger.Outcome.SETTLED,
                     trade,
                     buy.getId(),
                     sell.getId(),

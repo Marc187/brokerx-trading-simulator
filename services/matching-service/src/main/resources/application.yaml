@@ -14,6 +14,12 @@ springdoc:
 
 
 spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
   application:
     name: matching-service
   datasource:

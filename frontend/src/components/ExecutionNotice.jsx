@@ -52,10 +52,15 @@ export default function ExecutionNotice() {
 
   if (!notice || notice.token !== token) return null;
   const { last, count } = notice;
-  return <aside className="bx-execution" role="status">
+  const rejected = last.outcome === "REJECTED";
+  return <aside className="bx-execution" data-rejected={rejected} role="status">
     <Link to="/orders" onClick={() => setNotice(null)}>
-      <strong>{count > 1 ? count + " executions · Latest" : "Trade executed"}</strong>
-      {last.side === "BUY" ? "Bought" : "Sold"} {last.quantity} {last.symbol} at ${Number(last.price).toFixed(2)}
+      <strong>{count > 1 && count + " updates · Latest · "}
+        {rejected ? "Settlement declined" : "Trade executed"}
+      </strong>
+      {rejected
+        ? last.symbol + " order canceled. No funds or shares changed for this trade."
+        : `${last.side === "BUY" ? "Bought" : "Sold"} ${last.quantity} ${last.symbol} at $${Number(last.price).toFixed(2)}`}
     </Link>
     <button type="button" aria-label="Dismiss notification" onClick={() => setNotice(null)}>×</button>
   </aside>;

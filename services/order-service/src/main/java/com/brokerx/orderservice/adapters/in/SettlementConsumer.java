@@ -35,8 +35,18 @@ public class SettlementConsumer {
 
   @KafkaListener(topics = "brokerx.settled.v1", groupId = "brokerx-orders-v1")
   public void receive(String json) throws Exception {
+    resolve(json, ExecutionLedger.Outcome.SETTLED);
+  }
+
+  @KafkaListener(topics = "brokerx.rejected.v1", groupId = "brokerx-orders-rejected-v1")
+  public void reject(String json) throws Exception {
+    resolve(json, ExecutionLedger.Outcome.REJECTED);
+  }
+
+  private void resolve(String json, ExecutionLedger.Outcome outcome) throws Exception {
     var t = mapper.readValue(json, TradeEvent.class);
-    ledger.settle(
+    ledger.resolve(
+        outcome,
         t.tradeId(),
         t.buyOrderId(),
         t.sellOrderId(),

@@ -7,7 +7,7 @@ const api = 'http://host.docker.internal:8080/api/v1/orders';
 const buyLatency = new Trend('buy_ack_ms', true);
 const fillLatency = new Trend('both_filled_ms', true);
 export const options = {
-  vus: 2, iterations: Number(__ENV.PAIRS),
+  vus: Number(__ENV.TRADERS || 2), iterations: Number(__ENV.PAIRS),
   thresholds: { checks: ['rate==1'], http_req_failed: ['rate==0'] },
 };
 function optionsFor(token) {

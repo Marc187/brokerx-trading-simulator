@@ -30,6 +30,7 @@ public class NotificationController {
       long quantity,
       BigDecimal price,
       String status,
+      String outcome,
       long remainingQuantity,
       Instant createdAt) {}
 
@@ -87,6 +88,7 @@ public class NotificationController {
                     r.getLong("quantity"),
                     r.getBigDecimal("price"),
                     r.getString("status"),
+                    r.getString("outcome"),
                     r.getLong("remaining_quantity"),
                     r.getTimestamp("created_at").toInstant()),
             subscription.account(),

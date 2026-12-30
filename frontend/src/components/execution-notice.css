@@ -7,3 +7,5 @@
 .bx-execution a { color: inherit; text-decoration: none; }
 .bx-execution strong { display: block; color: #7be4c0; margin-bottom: 4px; }
 .bx-execution button { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 22px; }
+.bx-execution[data-rejected="true"] { background: #462519; width: min(380px, calc(100vw - 32px)); }
+.bx-execution[data-rejected="true"] strong { color: #ffd295; }
