@@ -31,6 +31,8 @@ The [order sequence](order-flow.md) shows pre-trade rejection, submission, cance
 
 ## Deployment view
 
+[Open the current Docker deployment diagram](deployment-view/current.svg) for networks, ports, instance counts and database ownership.
+
 ```mermaid
 flowchart LR
     Browser -->|4000| UI[React]

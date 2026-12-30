@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 928" width="1300" height="928" role="img" aria-labelledby="title desc">
+<title id="title">BrokerX deployment with Kafka</title>
+<desc id="desc">One Docker host runs 15 containers. The browser loads React and calls Gateway. NGINX routes to Auth, Wallet and Orders. Orders sends trades to Matching. Each service owns a PostgreSQL database. Kafka carries matches, settlements and refusals. Mailpit receives email. Grafana queries Prometheus.</desc>
+<defs><marker id="http" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#225bc1"/></marker>
+<marker id="events" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#047568"/></marker>
+<marker id="sql" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#455d77"/></marker>
+<marker id="ops" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="#b04616"/></marker>
+</defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="1298" height="926" rx="22" fill="#f4f7fb" stroke="#d6e0eb" stroke-width="1.6"/>
+<rect x="2" y="2" width="1296" height="92" rx="20" fill="#122947" stroke="#122947" stroke-width="1.6"/>
+<text x="35" y="43" text-anchor="start" font-weight="700" font-size="31" fill="#ffffff">BrokerX   /   Docker Compose</text>
+<text x="36" y="73" text-anchor="start" font-weight="400" font-size="21" fill="#c1d6f7">Local deployment with Kafka</text>
+<text x="1264" y="43" text-anchor="end" font-weight="700" font-size="25" fill="#ffffff">15 containers   ·   1 instance each</text>
+<text x="1264" y="73" text-anchor="end" font-weight="400" font-size="20" fill="#c1d6f7">Host ports bind to 127.0.0.1</text>
+<rect x="36" y="122" width="274" height="89" rx="15" fill="#ffffff" stroke="#c2d0df" stroke-width="1.6"/>
+<text x="173" y="159" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">React frontend</text>
+<text x="173" y="189" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">NGINX   ·   4000 → 80</text>
+<rect x="354" y="122" width="274" height="89" rx="15" fill="#e7ecf3" stroke="#c2d0df" stroke-width="1.6"/>
+<text x="491" y="159" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">Browser</text>
+<text x="491" y="189" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Local client</text>
+<rect x="672" y="122" width="274" height="89" rx="15" fill="#e8f1ff" stroke="#91b1ee" stroke-width="1.6"/>
+<text x="809" y="159" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">API Gateway</text>
+<text x="809" y="189" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Spring Cloud   ·   8080</text>
+<rect x="990" y="122" width="274" height="89" rx="15" fill="#e8f1ff" stroke="#91b1ee" stroke-width="1.6"/>
+<text x="1127" y="159" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">NGINX proxy</text>
+<text x="1127" y="189" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Internal   ·   5000</text>
+<path d="M354 166H312" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<path d="M628 166H670" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<path d="M946 166H988" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<path d="M1127 211V249H173V292" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<path d="M491 249V292" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<path d="M809 249V292" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#http)"/>
+<text x="650" y="239" text-anchor="middle" font-weight="700" font-size="19" fill="#225bc1">HTTP routing</text>
+<rect x="36" y="294" width="274" height="230" rx="15" fill="#ffffff" stroke="#97b9ed" stroke-width="1.6"/>
+<text x="173" y="331" text-anchor="middle" font-weight="700" font-size="27" fill="#122947">Auth</text>
+<text x="173" y="360" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Accounts and JWT</text>
+<path d="M173 375v42" stroke="#455d77" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#sql)"/>
+<text x="188" y="403" text-anchor="start" font-weight="700" font-size="17" fill="#455d77">SQL</text>
+<rect x="56" y="421" width="234" height="84" rx="10" fill="#eef3f9" stroke="#dce4ef" stroke-width="1.6"/>
+<text x="173" y="454" text-anchor="middle" font-weight="700" font-size="22" fill="#122947">auth-db</text>
+<text x="173" y="482" text-anchor="middle" font-weight="400" font-size="18" fill="#455d77">PostgreSQL 16</text>
+<rect x="354" y="294" width="274" height="230" rx="15" fill="#ffffff" stroke="#97b9ed" stroke-width="1.6"/>
+<text x="491" y="331" text-anchor="middle" font-weight="700" font-size="27" fill="#122947">Wallet</text>
+<text x="491" y="360" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Cash, positions, quotes</text>
+<path d="M491 375v42" stroke="#455d77" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#sql)"/>
+<text x="506" y="403" text-anchor="start" font-weight="700" font-size="17" fill="#455d77">SQL</text>
+<rect x="374" y="421" width="234" height="84" rx="10" fill="#eef3f9" stroke="#dce4ef" stroke-width="1.6"/>
+<text x="491" y="454" text-anchor="middle" font-weight="700" font-size="22" fill="#122947">wallet-db</text>
+<text x="491" y="482" text-anchor="middle" font-weight="400" font-size="18" fill="#455d77">PostgreSQL + outbox</text>
+<rect x="672" y="294" width="274" height="230" rx="15" fill="#ffffff" stroke="#97b9ed" stroke-width="1.6"/>
+<text x="809" y="331" text-anchor="middle" font-weight="700" font-size="27" fill="#122947">Orders</text>
+<text x="809" y="360" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Orders and notifications</text>
+<path d="M809 375v42" stroke="#455d77" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#sql)"/>
+<text x="824" y="403" text-anchor="start" font-weight="700" font-size="17" fill="#455d77">SQL</text>
+<rect x="692" y="421" width="234" height="84" rx="10" fill="#eef3f9" stroke="#dce4ef" stroke-width="1.6"/>
+<text x="809" y="454" text-anchor="middle" font-weight="700" font-size="22" fill="#122947">order-db</text>
+<text x="809" y="482" text-anchor="middle" font-weight="400" font-size="18" fill="#455d77">PostgreSQL 16</text>
+<rect x="990" y="294" width="274" height="230" rx="15" fill="#ffffff" stroke="#97b9ed" stroke-width="1.6"/>
+<text x="1127" y="331" text-anchor="middle" font-weight="700" font-size="27" fill="#122947">Matching</text>
+<text x="1127" y="360" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Order book and trades</text>
+<path d="M1127 375v42" stroke="#455d77" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#sql)"/>
+<text x="1142" y="403" text-anchor="start" font-weight="700" font-size="17" fill="#455d77">SQL</text>
+<rect x="1010" y="421" width="234" height="84" rx="10" fill="#eef3f9" stroke="#dce4ef" stroke-width="1.6"/>
+<text x="1127" y="454" text-anchor="middle" font-weight="700" font-size="22" fill="#122947">matching-db</text>
+<text x="1127" y="482" text-anchor="middle" font-weight="400" font-size="18" fill="#455d77">PostgreSQL + outbox</text>
+<path d="M948 355H988" stroke="#225bc1" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#http)" marker-end="url(#http)"/>
+<text x="1127" y="272" text-anchor="middle" font-weight="700" font-size="18" fill="#225bc1">Submit / cancel ↔ status</text>
+<path d="M173 524V601" stroke="#b04616" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ops)"/>
+<rect x="97" y="548" width="152" height="31" rx="4" fill="#f4f7fb" stroke="#f4f7fb" stroke-width="1.6"/>
+<text x="173" y="570" text-anchor="middle" font-weight="700" font-size="19" fill="#b04616">SMTP · 1025</text>
+<rect x="36" y="604" width="274" height="89" rx="15" fill="#fff3e9" stroke="#e8b18d" stroke-width="1.6"/>
+<text x="173" y="641" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">Mailpit</text>
+<text x="173" y="671" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Inbox   ·   8025</text>
+<path d="M491 527V601" stroke="#047568" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 5" marker-start="url(#events)" marker-end="url(#events)"/>
+<path d="M809 601V527" stroke="#047568" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 5" marker-end="url(#events)"/>
+<path d="M1127 527V601" stroke="#047568" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="8 5" marker-start="url(#events)" marker-end="url(#events)"/>
+<rect x="354" y="604" width="910" height="89" rx="15" fill="#dcf5ee" stroke="#78c8b5" stroke-width="1.6"/>
+<text x="809" y="640" text-anchor="middle" font-weight="700" font-size="25" fill="#005d53">Kafka   ·   1 KRaft broker   ·   9092</text>
+<text x="809" y="670" text-anchor="middle" font-weight="400" font-size="20" fill="#005d53">Matching publishes trades. Wallet publishes settlements and refusals.</text>
+<rect x="402" y="548" width="178" height="31" rx="4" fill="#f4f7fb" stroke="#f4f7fb" stroke-width="1.6"/>
+<text x="491" y="570" text-anchor="middle" font-weight="700" font-size="18" fill="#047568">Trade / outcome</text>
+<rect x="720" y="548" width="178" height="31" rx="4" fill="#f4f7fb" stroke="#f4f7fb" stroke-width="1.6"/>
+<text x="809" y="570" text-anchor="middle" font-weight="700" font-size="18" fill="#047568">Outcome</text>
+<rect x="1038" y="548" width="178" height="31" rx="4" fill="#f4f7fb" stroke="#f4f7fb" stroke-width="1.6"/>
+<text x="1127" y="570" text-anchor="middle" font-weight="700" font-size="18" fill="#047568">Trade / refusal</text>
+<rect x="36" y="742" width="274" height="89" rx="15" fill="#fff3e9" stroke="#e8b18d" stroke-width="1.6"/>
+<text x="173" y="779" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">Grafana</text>
+<text x="173" y="809" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Dashboards   ·   3000</text>
+<rect x="354" y="742" width="274" height="89" rx="15" fill="#fff3e9" stroke="#e8b18d" stroke-width="1.6"/>
+<text x="491" y="779" text-anchor="middle" font-weight="700" font-size="25" fill="#122947">Prometheus</text>
+<text x="491" y="809" text-anchor="middle" font-weight="400" font-size="19" fill="#455d77">Scraper   ·   9090</text>
+<path d="M310 786H352" stroke="#b04616" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ops)"/>
+<path d="M628 786H670" stroke="#b04616" fill="none" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#ops)"/>
+<rect x="672" y="742" width="592" height="89" rx="15" fill="#f4f7fb" stroke="#c2d0df" stroke-width="1.6"/>
+<text x="968" y="778" text-anchor="middle" font-weight="700" font-size="23" fill="#122947">5 metrics targets   ·   every 10 s</text>
+<text x="968" y="808" text-anchor="middle" font-weight="400" font-size="20" fill="#455d77">Gateway, Auth, Wallet, Orders, Matching</text>
+<text x="36" y="872" text-anchor="start" font-weight="700" font-size="20" fill="#122947">Internal network</text>
+<text x="220" y="872" text-anchor="start" font-weight="400" font-size="20" fill="#455d77">Domain services use port 8080. Each PostgreSQL 16 database uses port 5432 and its own volume.</text>
+<text x="36" y="905" text-anchor="start" font-weight="700" font-size="20" fill="#122947">Public network</text>
+<text x="220" y="905" text-anchor="start" font-weight="400" font-size="20" fill="#455d77">The frontend uses only public. Gateway, Mailpit, Grafana and Prometheus join both networks.</text>
+</g>
+</svg>

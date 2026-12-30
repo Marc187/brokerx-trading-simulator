@@ -4,7 +4,15 @@
 
 What happens when a buyer wants five shares and only two are available? BrokerX matches two, keeps the remaining three open and lets the buyer cancel them without reversing the completed trade.
 
-[Run locally](#run-locally) · [Screenshots](docs/demo/README.md) · [Architecture milestones](docs/architecture/milestones.md) · [Failures and benchmarks](docs/architecture/settlement.md)
+[Deployment](#deployment) · [Run locally](#run-locally) · [Screenshots](docs/demo/README.md) · [Architecture milestones](docs/architecture/milestones.md) · [Failures and benchmarks](docs/architecture/settlement.md)
+
+## Deployment
+
+[![BrokerX deployment on one Docker host with 15 containers, four PostgreSQL databases, Kafka, Mailpit, Prometheus and Grafana](docs/4plus1/deployment-view/current.svg)](docs/4plus1/deployment-view/current.svg)
+
+The [Kafka overlay](compose.events.yml) runs **one instance of each service**. The [HTTP baseline](docker-compose.yml) runs 14 containers and uses direct callbacks instead of Kafka. The [original course diagram](docs/4plus1/deployment-view/deployment-diagram.png) shows the earlier VM design.
+
+## Trading demo
 
 ![A $180 limit order for five AAPL shares fills two. The trader cancels three and verifies $4,640 in cash.](docs/demo/trade.gif)
 
@@ -59,6 +67,8 @@ On a fresh local order book, run `python scripts/smoke.py` with Python 3.10 or n
 CI runs the Java tests against isolated PostgreSQL databases and builds the React app. The Docker workflow runs the complete demo on a disposable GitHub-hosted runner. The course version deployed to a university VM. No VM credentials or self-hosted runner are required.
 
 ## How orders move
+
+The diagram below shows the HTTP baseline. See the [Kafka sequence](docs/architecture/settlement.md) for asynchronous settlement.
 
 ```mermaid
 flowchart LR
